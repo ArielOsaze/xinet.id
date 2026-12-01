@@ -6,6 +6,7 @@ import { Reveal } from "@/components/ui/reveal";
 import { Cta } from "@/components/ui/cta";
 import { ContactCta } from "@/components/sections/contact-cta";
 import GradualBlur from "@/components/reactbits/GradualBlur";
+import StarBorder from "@/components/reactbits/StarBorder";
 
 /**
  * FinalCta — the closing statement.
@@ -56,7 +57,18 @@ export function FinalCta() {
                 visitor has a default mail app, and on a machine without one the
                 browser opens an empty tab instead. This offers Gmail on the web
                 and a copy button, so it works regardless of local setup. */}
-            <ContactCta />
+            {/* StarBorder: a slow light travelling the pill's edge, the same
+                treatment the project pages use for their primary action. */}
+            <StarBorder
+              as="div"
+              bare
+              color="#22c7e8"
+              speed="6s"
+              thickness={1}
+              className="!rounded-full !p-0"
+            >
+              <ContactCta />
+            </StarBorder>
             <Cta href="#products" variant="secondary">
               {t(COPY.finalCta.secondary)}
             </Cta>

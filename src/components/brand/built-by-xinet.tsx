@@ -4,9 +4,8 @@ import { cn } from "@/lib/utils";
 /**
  * BuiltByXinet — reusable company signature.
  *
- * Intended to be dropped into NexShop, SayBot, AkunTuntas and future
- * Xinet projects. It is a quiet endorsement line, never a badge: hairline rule,
- * small caps label, no fill and no glow.
+ * Intended to be dropped into any Xinet product. It is a quiet endorsement
+ * line, never a badge: hairline rule, small caps label, no fill and no glow.
  *
  * Usage in another product:
  *   <BuiltByXinet href="https://xinet.id" lang="id" />

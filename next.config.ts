@@ -17,7 +17,7 @@ const nextConfig: NextConfig = {
      * listed here, which is why the default kept being applied no matter what
      * the components requested.
      */
-    qualities: [75, 90, 95, 100],
+    qualities: [75, 90, 92, 95, 100],
     deviceSizes: [640, 750, 828, 1080, 1200, 1600, 1920, 2048, 3840],
   },
 };

@@ -4,10 +4,15 @@ import { useLang } from "@/components/providers/language-provider";
 import { COPY } from "@/lib/content";
 import { Reveal } from "@/components/ui/reveal";
 import { BuiltByXinet } from "@/components/brand/built-by-xinet";
+import ScrollReveal from "@/components/reactbits/ScrollReveal";
+import AnimatedContent from "@/components/reactbits/AnimatedContent";
 
 /**
  * AboutXinet — kept deliberately short. No filler, no invented history,
  * no numbers we cannot stand behind.
+ *
+ * The heading is a ScrollReveal: words come up out of a dim, blurred state as
+ * the section scrolls in. The body follows, then the signature fades in last.
  */
 export function About() {
   const { t, lang } = useLang();
@@ -22,14 +27,21 @@ export function About() {
         </div>
 
         <div className="lg:col-span-9">
-          <Reveal>
-            <h2 className="text-ink max-w-3xl text-[clamp(1.75rem,3.6vw,3rem)] leading-[1.1] font-semibold tracking-[-0.03em]">
-              {t(COPY.about.heading)}
-            </h2>
-            <p className="text-ink-muted mt-7 max-w-2xl text-[1.0625rem] leading-relaxed">
+          <ScrollReveal
+            baseOpacity={0.14}
+            enableBlur
+            blurStrength={5}
+            containerClassName="!my-0"
+            textClassName="!text-[clamp(1.75rem,3.6vw,3rem)] !leading-[1.1] !font-semibold !tracking-[-0.03em] !text-ink"
+          >
+            {t(COPY.about.heading)}
+          </ScrollReveal>
+
+          <AnimatedContent distance={22} duration={0.8} delay={0.05} threshold={0.15} className="mt-7">
+            <p className="text-ink-muted max-w-2xl text-[1.0625rem] leading-relaxed">
               {t(COPY.about.body)}
             </p>
-          </Reveal>
+          </AnimatedContent>
 
           <Reveal delay={100} className="mt-12">
             <BuiltByXinet lang={lang} />

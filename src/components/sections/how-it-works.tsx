@@ -2,7 +2,7 @@
 
 import { useLang } from "@/components/providers/language-provider";
 import { COPY } from "@/lib/content";
-import { Reveal } from "@/components/ui/reveal";
+import AnimatedContent from "@/components/reactbits/AnimatedContent";
 import Stepper, { Step } from "@/components/reactbits/Stepper";
 
 /**
@@ -60,14 +60,20 @@ export function HowItWorks() {
     <section className="border-line border-t py-24 md:py-32">
       <div className="shell">
         <div className="grid gap-14 lg:grid-cols-12 lg:gap-16">
-          <Reveal className="lg:col-span-5">
+          <AnimatedContent distance={26} duration={0.8} threshold={0.15} className="lg:col-span-5">
             <p className="eyebrow mb-5">{t(COPY.how.eyebrow)}</p>
             <h2 className="text-ink text-[clamp(1.75rem,3.4vw,2.75rem)] leading-[1.1] font-semibold">
               {t(COPY.how.heading)}
             </h2>
-          </Reveal>
+          </AnimatedContent>
 
-          <Reveal delay={80} className="lg:col-span-7">
+          <AnimatedContent
+            distance={36}
+            duration={0.85}
+            delay={0.08}
+            threshold={0.15}
+            className="lg:col-span-7"
+          >
             <Stepper
               initialStep={1}
               backButtonText={t(COPY.how.back)}
@@ -99,7 +105,7 @@ export function HowItWorks() {
                 </Step>
               ))}
             </Stepper>
-          </Reveal>
+          </AnimatedContent>
         </div>
       </div>
     </section>

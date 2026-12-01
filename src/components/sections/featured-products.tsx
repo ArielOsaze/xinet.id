@@ -125,10 +125,7 @@ function ProductCardBody({ product, index }: { product: Product; index: number }
       {/* Copy panel */}
       <div className="flex flex-col justify-between p-7 sm:p-9 lg:col-span-5 lg:p-11">
         <div>
-          <p
-            className="mb-5 text-[0.6875rem] font-semibold tracking-[0.18em] uppercase"
-            style={{ color: `rgb(${product.hue})` }}
-          >
+          <p className="text-accent mb-5 text-[0.6875rem] font-semibold tracking-[0.18em] uppercase">
             {t(product.category)}
           </p>
 

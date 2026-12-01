@@ -16,8 +16,9 @@ export type Product = {
   url: string | null;
   /**
    * Where the product actually runs, for schema.org `operatingSystem`.
-   * Explicit rather than inferred: two of the five are desktop applications, and
-   * deriving this from the category reported "Web" for all of them.
+   * Explicit rather than inferred: most of the five are native or desktop
+   * applications, and deriving this from the category reported "Web" for all of
+   * them.
    */
   platform: string;
   /** Restrained per-product hue used only for the card artwork surface. */
@@ -53,27 +54,27 @@ export const PRODUCTS: Product[] = [
     shot: "/products/nexshop.webp",
     shotTitle: "nexshop.cloud",
     shotAlt: {
-      id: "Beranda NexShop dengan katalog top up game dan tombol belanja.",
-      en: "NexShop storefront showing the game top-up catalog and shop call to action.",
+      id: "Beranda NexShop dengan banner Mobile Legends, formulir top up, dan katalog kategori.",
+      en: "NexShop home page with the Mobile Legends banner, top-up form and category catalog.",
     },
   },
   {
-    id: "saybot",
-    name: "SayBot",
-    category: { id: "Komunikasi", en: "Communication" },
+    id: "arus",
+    name: "Arus",
+    category: { id: "Perangkat Desktop", en: "Desktop Software" },
     description: {
-      id: "Ruang kerja perpesanan multi-kanal untuk operasional WhatsApp, Telegram, Email, dan Chat Website.",
-      en: "A multi-channel messaging workspace for WhatsApp, Telegram, Email and Website Chat operations.",
+      id: "Manajer unduhan Windows yang ringan: banyak koneksi per file, antrean, jadwal, dan berbagi folder ke HP lewat Wi-Fi lokal.",
+      en: "A lightweight Windows download manager: multiple connections per file, queues, schedules and folder sharing to your phone over local Wi-Fi.",
     },
-    cta: { id: "Jelajahi SayBot", en: "Explore SayBot" },
-    url: "https://saybot.nexshop.cloud",
-    platform: "Web",
+    cta: { id: "Buka Arus", en: "Open Arus" },
+    url: "https://arus.xinet.id",
+    platform: "Windows",
     hue: "96 165 250",
-    shot: "/products/saybot.webp",
-    shotTitle: "saybot.nexshop.cloud",
+    shot: "/products/arus.webp",
+    shotTitle: "Arus · Download Manager",
     shotAlt: {
-      id: "Halaman depan SayBot yang menjelaskan penyatuan WhatsApp, Telegram, Email, dan Chat Website.",
-      en: "The SayBot landing page describing WhatsApp, Telegram, Email and Website Chat unified.",
+      id: "Jendela Arus menampilkan throughput aktif, antrean, dan daftar unduhan yang selesai.",
+      en: "The Arus window showing live throughput, the active queue and completed downloads.",
     },
   },
   {
@@ -89,29 +90,29 @@ export const PRODUCTS: Product[] = [
     platform: "Windows",
     hue: "167 139 250",
     shot: "/products/akuntuntas.webp",
-    shotTitle: "AkunTuntas · Laporan Keuangan",
+    shotTitle: "AkunTuntas · Dashboard",
     shotAlt: {
-      id: "Layar laporan laba rugi AkunTuntas dengan ringkasan pendapatan, laba, dan margin.",
-      en: "AkunTuntas income statement screen showing revenue, profit and margin summaries.",
+      id: "Dashboard AkunTuntas dengan ringkasan penjualan, arus kas, dan grafik bulanan.",
+      en: "The AkunTuntas dashboard with sales, cash-flow and monthly chart summaries.",
     },
   },
   {
-    id: "amara",
-    name: "Amara AI Assistant",
+    id: "luna",
+    name: "Luna",
     category: { id: "Kecerdasan Artifisial", en: "Artificial Intelligence" },
     description: {
-      id: "Pendamping desktop AI dengan avatar 3D yang bisa diajak bicara dengan suara.",
-      en: "An AI desktop companion with a 3D avatar you can talk to by voice.",
+      id: "Asisten suara untuk Windows dengan avatar VRM, kendali PC, dan pendamping Android lewat jaringan rumah.",
+      en: "A voice assistant for Windows with a VRM avatar, PC control and an Android companion over your home network.",
     },
-    cta: { id: "Kenali Amara", en: "Discover Amara" },
-    url: null,
-    platform: "Windows",
-    hue: "196 181 253",
-    shot: "/products/amara.webp",
-    shotTitle: "Amara · AI Assistant",
+    cta: { id: "Kenali Luna", en: "Discover Luna" },
+    url: "https://luna.xinet.id",
+    platform: "Windows & Android",
+    hue: "212 180 131",
+    shot: "/products/luna.webp",
+    shotTitle: "Luna · Desktop Assistant",
     shotAlt: {
-      id: "Aplikasi Amara AI Assistant menampilkan avatar 3D dan panel percakapan.",
-      en: "Amara AI Assistant app showing its 3D avatar and chat panel.",
+      id: "Demo Luna menampilkan percakapan suara, perintah Spotify, pengingat, dan kendali PC.",
+      en: "The Luna demo showing voice conversation, Spotify commands, reminders and PC control.",
     },
   },
   {
@@ -137,9 +138,9 @@ export const PRODUCTS: Product[] = [
 
 export const STRIP: string[] = [
   "NexShop",
-  "SayBot",
+  "Arus",
   "AkunTuntas",
-  "Amara",
+  "Luna",
   "LumaWall",
   "Xinet Labs",
 ];
@@ -230,24 +231,17 @@ export const PROJECT_DETAILS: ProjectDetail[] = [
     ],
     gallery: [
       {
-        src: "/products/tile-nexshop-marketplace.webp",
+        src: "/products/nexshop-gallery-catalog.webp",
         caption: {
-          id: "Halaman marketplace dengan katalog layanan NexShop.",
-          en: "The marketplace page with NexShop's own service catalog.",
+          id: "Katalog game di beranda: cover asli, kategori, dan pencarian.",
+          en: "The game catalog on the home page: real covers, categories and search.",
         },
       },
       {
-        src: "/products/tile-nexshop-reseller.webp",
+        src: "/products/nexshop-gallery-game.webp",
         caption: {
-          id: "Halaman program reseller.",
-          en: "The reseller program page.",
-        },
-      },
-      {
-        src: "/products/tile-nexshop-berita.webp",
-        caption: {
-          id: "Halaman berita dan pengumuman produk.",
-          en: "The news and product announcement page.",
+          id: "Halaman Mobile Legends: formulir ID, pilihan nominal, dan ringkasan pesanan.",
+          en: "The Mobile Legends page: ID form, nominal options and the order summary.",
         },
       },
     ],
@@ -262,75 +256,74 @@ export const PROJECT_DETAILS: ProjectDetail[] = [
     },
   },
   {
-    id: "saybot",
+    id: "arus",
     tagline: {
-      id: "Semua percakapan pelanggan dalam satu ruang kerja.",
-      en: "Every customer conversation in one workspace.",
+      id: "Unduhan besar selesai tanpa mengganggu kerja.",
+      en: "Big downloads finish without getting in the way.",
     },
     problem: {
-      id: "Bisnis kecil biasanya melayani pelanggan di empat tempat sekaligus: WhatsApp, Telegram, email, dan chat di website. Pesan tersebar, tidak ada yang tahu siapa sudah dijawab, dan pelanggan mengulang cerita yang sama setiap kali pindah kanal.",
-      en: "A small business usually serves customers in four places at once: WhatsApp, Telegram, email and website chat. Messages scatter, nobody knows what has been answered, and customers repeat the same story every time they switch channel.",
+      id: "Unduhan di browser putus di tengah jalan, kecepatannya tidak bisa diatur, dan tidak ada antrean: file besar menahan file lain, sementara berbagi file ke HP masih butuh kabel atau layanan cloud. Download manager yang ada biasanya penuh iklan, langganan, atau berjalan berat di latar belakang.",
+      en: "Browser downloads drop halfway, cannot be throttled, and have no queue: one large file blocks everything else, while moving files to a phone still needs a cable or a cloud service. Existing download managers are full of ads, subscriptions, or run heavy in the background.",
     },
     vision: {
-      id: "SayBot menyatukan semua kanal jadi satu alur kerja, supaya satu orang bisa melayani banyak pelanggan tanpa ada pesan yang hilang. Tujuannya bukan mengganti manusia dengan bot, tapi membuat manusia sanggup menangani lebih banyak tanpa jadi kacau.",
-      en: "SayBot merges every channel into one workflow, so one person can serve many customers without a message going missing. The goal is not to replace people with a bot, but to let people handle more without the operation falling apart.",
+      id: "Arus dibangun untuk mesin yang benar-benar dipakai: kecil, cepat, dan diam. Antarmuka memakai WebView2 bawaan Windows, engine unduhan berjalan di Rust, dan data ditulis per bagian ke disk sehingga file besar tidak membesarkan pemakaian RAM. Tidak ada telemetri otomatis, iklan, atau langganan.",
+      en: "Arus is built for machines that are actually used: small, fast and quiet. The interface uses Windows' built-in WebView2, the download engine runs in Rust, and data is written to disk in chunks so large files do not inflate memory use. No automatic telemetry, ads or subscriptions.",
     },
-    status: { id: "Berjalan", en: "Live" },
+    status: { id: "Rilis · Windows 10/11", en: "Released · Windows 10/11" },
     features: [
       {
-        title: { id: "Empat kanal, satu inbox", en: "Four channels, one inbox" },
+        title: { id: "Banyak koneksi per file", en: "Many connections per file" },
         body: {
-          id: "WhatsApp, Telegram, Email, dan Chat Website masuk ke tampilan yang sama, dengan konteks kanal tetap terlihat.",
-          en: "WhatsApp, Telegram, Email and Website Chat arrive in the same view, with each channel's context still visible.",
+          id: "Default 16 koneksi paralel, bisa diatur antara 1 sampai 32, sehingga satu file besar tidak lagi bergantung pada satu koneksi lambat.",
+          en: "16 parallel connections by default, adjustable from 1 to 32, so one large file no longer depends on a single slow connection.",
         },
       },
       {
-        title: { id: "Alur kerja yang bisa diatur", en: "Configurable workflow" },
+        title: { id: "Antrean, jadwal, prioritas", en: "Queues, schedules, priorities" },
         body: {
-          id: "Aturan dan tahapan disesuaikan dengan cara bisnis bekerja, bukan sebaliknya.",
-          en: "Rules and stages adapt to how the business already works, not the other way around.",
+          id: "Unduhan disusun, dijadwalkan, dan dibatasi kecepatannya secara global maupun per file. HLS dan DASH diunduh per segmen lalu digabung dengan ffmpeg.",
+          en: "Downloads are queued, scheduled and throttled globally or per file. HLS and DASH streams download as segments, then merge with ffmpeg.",
         },
       },
       {
-        title: { id: "Balasan cepat", en: "Fast replies" },
+        title: { id: "Bagikan folder ke HP", en: "Share a folder to your phone" },
         body: {
-          id: "Template dan jawaban tersimpan mempercepat balasan untuk pertanyaan yang berulang.",
-          en: "Saved templates and answers speed up replies to questions that keep coming back.",
+          id: "Pilih folder, pindai QR, lalu jelajahi subfolder, lihat foto, dan simpan file dari HP lewat Wi-Fi lokal. Akses 1 jam sampai tanpa batas, dengan kata sandi opsional.",
+          en: "Pick a folder, scan the QR code, then browse subfolders, view photos and save files from your phone over local Wi-Fi. Access lasts from one hour to unlimited, with an optional password.",
         },
       },
       {
-        title: { id: "Riwayat per pelanggan", en: "Per-customer history" },
+        title: { id: "Pembaruan bertanda tangan", en: "Signed updates" },
         body: {
-          id: "Semua percakapan satu pelanggan terkumpul, jadi tidak ada yang perlu mengulang dari awal.",
-          en: "Every conversation with one customer is gathered together, so nobody has to start over.",
+          id: "Arus memeriksa rilis, mengunduh paket pembaruan yang ditandatangani, memverifikasinya, lalu menerapkannya tanpa installer. Clipboard watch dan ekstensi Chromium menangkap tautan yang disalin atau diunduh browser.",
+          en: "Arus checks for releases, downloads the signed update package, verifies it, then applies it without an installer. Clipboard watch and a Chromium extension capture links you copy or download in the browser.",
         },
       },
     ],
     gallery: [
       {
-        src: "/products/tile-saybot-2.webp",
-        caption: { id: "Tahapan pengiriman dan kotak masuk gabungan.", en: "Delivery stages and the unified inbox." },
-      },
-      {
-        src: "/products/tile-saybot-3.webp",
-        caption: { id: "Paket harga SayBot.", en: "SayBot pricing plans." },
-      },
-      {
-        src: "/products/tile-saybot-4.webp",
+        src: "/products/arus-gallery-queue.webp",
         caption: {
-          id: "Ajakan masuk ke ruang kerja dan bagian penutup halaman.",
-          en: "The call to enter the workspace and the closing section.",
+          id: "Antrean dengan status aktif, terjadwal, ditunda, dan gagal dalam satu layar.",
+          en: "One screen holding active, scheduled, paused and failed downloads.",
+        },
+      },
+      {
+        src: "/products/arus-gallery-about.webp",
+        caption: {
+          id: "Pengaturan dan Tentang: engine Rust, versi, dan pembaruan yang bisa dicek sendiri.",
+          en: "Settings and About: the Rust engine, version and update check.",
         },
       },
     ],
     facts: [
-      { label: { id: "Kategori", en: "Category" }, value: { id: "Komunikasi", en: "Communication" } },
-      { label: { id: "Kanal", en: "Channels" }, value: { id: "4 kanal", en: "4 channels" } },
-      { label: { id: "Status", en: "Status" }, value: { id: "Rilis", en: "Shipped" } },
+      { label: { id: "Kategori", en: "Category" }, value: { id: "Perangkat desktop", en: "Desktop software" } },
+      { label: { id: "Platform", en: "Platform" }, value: { id: "Windows 10/11 64-bit", en: "Windows 10/11 64-bit" } },
+      { label: { id: "Lisensi", en: "License" }, value: { id: "MIT · gratis", en: "MIT · free" } },
     ],
     closing: {
-      id: "Percakapan yang dulu hilang di antara notifikasi sekarang punya satu rumah.",
-      en: "Conversations that used to get lost between notifications now have one home.",
+      id: "Unduhan berjalan di latar belakang, bukan di tengah jalan.",
+      en: "Downloads run in the background, not in the way.",
     },
   },
   {
@@ -380,16 +373,18 @@ export const PROJECT_DETAILS: ProjectDetail[] = [
     ],
     gallery: [
       {
-        src: "/products/tile-akuntuntas-2.webp",
-        caption: { id: "Jurnal umum.", en: "The general journal." },
+        src: "/products/akuntuntas-gallery-penjualan.webp",
+        caption: {
+          id: "Penjualan: daftar transaksi dengan total dan status pembayaran.",
+          en: "Sales: the transaction list with totals and payment status.",
+        },
       },
       {
-        src: "/products/tile-akuntuntas-3.webp",
-        caption: { id: "Bagan akun.", en: "The chart of accounts." },
-      },
-      {
-        src: "/products/tile-akuntuntas-4.webp",
-        caption: { id: "Daftar pelanggan dan pemasok.", en: "The customers and suppliers list." },
+        src: "/products/akuntuntas-gallery-laporan.webp",
+        caption: {
+          id: "Laporan keuangan: laba rugi, margin, dan ringkasan pendapatan dalam satu layar.",
+          en: "Financial reports: income statement, margin and revenue summary on one screen.",
+        },
       },
     ],
     facts: [
@@ -403,53 +398,74 @@ export const PROJECT_DETAILS: ProjectDetail[] = [
     },
   },
   {
-    id: "amara",
+    id: "luna",
     tagline: {
-      id: "AI yang punya wajah, bukan cuma kotak teks.",
-      en: "An AI with a face, not just a text box.",
+      id: "Asisten yang tinggal di PC, bukan di tab browser.",
+      en: "An assistant that lives on your PC, not in a browser tab.",
     },
     problem: {
-      id: "Asisten AI hari ini terasa seperti formulir. Kamu mengetik, membaca, menunggu. Tidak ada kehadiran, tidak ada rasa sedang berbicara dengan sesuatu, padahal yang dibutuhkan banyak orang justru rasa ditemani.",
-      en: "Today's AI assistants feel like a form. You type, read, wait. There is no presence, no sense of talking to something, yet what many people actually want is the feeling of company.",
+      id: "Perintah sehari-hari tersebar di banyak tempat: buka aplikasi, atur volume, cari file, pasang pengingat. Asisten AI berbasis web bisa menjawab pertanyaan, tetapi tidak bisa menyentuh isi komputer, dan percakapannya hilang begitu tab ditutup.",
+      en: "Daily commands are scattered across many places: open an app, set the volume, find a file, add a reminder. Web-based AI assistants can answer questions but cannot touch the contents of your computer, and the conversation disappears when the tab closes.",
     },
     vision: {
-      id: "Amara mengeksplorasi bentuk lain dari AI: sesuatu yang hadir di desktop, punya avatar, dan bisa diajak bicara dengan suara. Ini eksperimen jangka panjang soal bagaimana komputer bisa terasa menemani tanpa berpura-pura jadi manusia.",
-      en: "Amara explores a different shape for AI: something that lives on your desktop, has an avatar, and can be spoken to. It is a long-running experiment in how a computer can feel companionable without pretending to be human.",
+      id: "Luna mencoba bentuk lain dari asisten: satu panggilan suara, satu wajah yang hadir di desktop, dan akses nyata ke isi PC. Ingatan, jurnal, dan pengaturannya disimpan sebagai file di komputermu, dan otak AI-nya bisa diganti ke penyedia mana pun yang kompatibel dengan format OpenAI, termasuk server lokal.",
+      en: "Luna explores a different shape for an assistant: one spoken call, a face present on the desktop, and real access to the contents of the PC. Memory, journal and settings are stored as files on your machine, and the AI brain can be swapped for any OpenAI-compatible provider, including a local server.",
     },
-    status: { id: "Rilis", en: "Shipped" },
+    status: { id: "Rilis 1.3.19 · Windows & Android", en: "Release 1.3.19 · Windows & Android" },
     features: [
       {
-        title: { id: "Avatar 3D", en: "A 3D avatar" },
+        title: { id: "Panggil, lalu bicara", en: "Call, then speak" },
         body: {
-          id: "Sosok tiga dimensi yang hadir di layar, bukan ikon bulat yang berdenyut.",
-          en: "A three-dimensional presence on screen, not a pulsing round icon.",
+          id: "Ucapkan nama Luna sekali tanpa klik. Potong di tengah jawaban, Luna berhenti dan mendengarkan kalimat baru. Suara Jepang bawaan dengan subtitle Indonesia.",
+          en: "Say Luna's name once, with no click. Cut in mid-answer and Luna stops to listen to your new sentence. A Japanese voice ships by default with Indonesian subtitles.",
         },
       },
       {
-        title: { id: "Percakapan suara", en: "Voice conversation" },
+        title: { id: "Wajah yang ikut bicara", en: "A face that speaks" },
         body: {
-          id: "Bisa diajak bicara langsung, jadi tangan tetap bebas untuk hal lain.",
-          en: "You can speak to it directly, leaving your hands free for other things.",
+          id: "Avatar VRM berkedip, berganti ekspresi, dan menggerakkan bibir mengikuti suara. Model bawaan bisa diganti dengan file VRM milik sendiri.",
+          en: "The VRM avatar blinks, changes expression and moves its lips with the voice. The built-in model can be swapped for your own VRM file.",
         },
       },
       {
-        title: { id: "Aplikasi desktop", en: "A desktop application" },
+        title: { id: "Menjangkau isi PC", en: "Reaching into the PC" },
         body: {
-          id: "Berjalan sebagai aplikasi Windows sendiri, bukan tab browser yang harus dicari.",
-          en: "Runs as its own Windows application, not a browser tab you have to hunt for.",
+          id: "Buka aplikasi, ubah volume, cari file, sampai menjalankan PowerShell. Tindakan berisiko seperti mematikan PC berhenti dulu di konfirmasi.",
+          en: "Open apps, change the volume, search files, even run PowerShell. Risky actions such as shutting down stop at a confirmation first.",
+        },
+      },
+      {
+        title: { id: "HP jadi remot", en: "Your phone as a remote" },
+        body: {
+          id: "Aplikasi Android tersambung ke Luna di PC lewat jaringan rumah, dipasangkan dengan token. Percakapan dan wajah Luna tetap sama di kedua layar.",
+          en: "The Android app connects to Luna on the PC over the home network, paired with a token. The same conversation and the same Luna face stay open on both screens.",
         },
       },
     ],
     gallery: [
+      {
+        src: "/products/luna-gallery-phone.webp",
+        caption: {
+          id: "Mulai di PC, lanjut di HP: percakapan dan avatar Luna tetap sama.",
+          en: "Start on the PC, continue on the phone: the conversation and Luna's avatar stay the same.",
+        },
+      },
+      {
+        src: "/products/luna-gallery-features.webp",
+        caption: {
+          id: "Suara, wajah VRM, dan kendali PC dalam satu asisten.",
+          en: "Voice, a VRM face and PC control in one assistant.",
+        },
+      },
     ],
     facts: [
-      { label: { id: "Kategori", en: "Category" }, value: { id: "Kecerdasan artifisial", en: "Artificial intelligence" } },
-      { label: { id: "Platform", en: "Platform" }, value: { id: "Windows", en: "Windows" } },
-      { label: { id: "Status", en: "Status" }, value: { id: "Rilis", en: "Shipped" } },
+      { label: { id: "Platform", en: "Platform" }, value: { id: "Windows & Android", en: "Windows & Android" } },
+      { label: { id: "Model AI", en: "AI model" }, value: { id: "Groq · API kompatibel OpenAI", en: "Groq · OpenAI-compatible API" } },
+      { label: { id: "Data", en: "Data" }, value: { id: "File lokal di PC", en: "Local files on the PC" } },
     ],
     closing: {
-      id: "Bukan asisten yang menunggu dipanggil, tapi yang sudah ada di layar kerjamu.",
-      en: "Not an assistant that waits to be summoned, but one already on your desktop.",
+      id: "Satu panggilan untuk aplikasi, file, dan jadwal di PC-mu.",
+      en: "One call for the apps, files and schedule on your PC.",
     },
   },
   {
@@ -557,10 +573,10 @@ export const CAPABILITIES: {
   },
   {
     n: "02",
-    title: { id: "Komunikasi", en: "Communication" },
+    title: { id: "Perangkat Desktop", en: "Desktop Software" },
     description: {
-      id: "Alat perpesanan dan operasional multi-kanal.",
-      en: "Multi-channel messaging and operational tooling.",
+      id: "Aplikasi Windows yang kecil, cepat, dan tidak mengganggu.",
+      en: "Windows applications that stay small, fast and out of the way.",
     },
   },
   {
@@ -618,20 +634,11 @@ export const LAB_ITEMS: {
   url: string | null;
 }[] = [
   {
-    name: "Amara AI Assistant",
-    status: { id: "Rilis", en: "Shipped" },
+    name: "Xinet Community",
+    status: { id: "Kit komunitas", en: "Community kit" },
     description: {
-      id: "Pendamping desktop AI dengan avatar 3D dan percakapan suara.",
-      en: "An AI desktop companion with a 3D avatar and voice conversation.",
-    },
-    url: null,
-  },
-  {
-    name: "LumaWall",
-    status: { id: "Rilis", en: "Shipped" },
-    description: {
-      id: "Aplikasi live wallpaper Windows dengan katalog multi-monitor.",
-      en: "A Windows live wallpaper application with a multi-monitor catalog.",
+      id: "Kit server Discord untuk komunitas belajar AI Xinet: role, channel, onboarding, dan alur moderasi.",
+      en: "A Discord server kit for Xinet's AI learning community: roles, channels, onboarding and moderation flows.",
     },
     url: null,
   },
@@ -644,12 +651,85 @@ export const LAB_ITEMS: {
     },
     url: null,
   },
+  {
+    name: "Arus Segment Engine",
+    status: { id: "Alat developer", en: "Developer tool" },
+    description: {
+      id: "Mesin unduh Rust di belakang Arus: 1–32 koneksi per file, HLS dan DASH diunduh per segmen lalu digabung lewat ffmpeg.",
+      en: "The Rust download engine behind Arus: 1–32 connections per file, HLS and DASH fetched as segments then merged with ffmpeg.",
+    },
+    url: null,
+  },
+  {
+    name: "Arus Share Bridge",
+    status: { id: "Alat internal", en: "Internal tool" },
+    description: {
+      id: "Server Wi-Fi lokal yang membuka folder PC ke HP: pindai QR, jelajahi subfolder, atur masa akses dan kata sandi.",
+      en: "A local Wi-Fi server that opens a PC folder to your phone: scan a QR, browse subfolders, set lifetime and a password.",
+    },
+    url: null,
+  },
+  {
+    name: "NexShop Order Runner",
+    status: { id: "Alat internal", en: "Internal tool" },
+    description: {
+      id: "Pemroses pesanan otomatis NexShop: pembayaran masuk, pesanan dipenuhi, dan pembeli tidak menunggu admin.",
+      en: "NexShop's automatic order runner: payment arrives, the order is fulfilled, and no buyer waits on an admin.",
+    },
+    url: null,
+  },
+  {
+    name: "NexShop Reseller Console",
+    status: { id: "Alat developer", en: "Developer tool" },
+    description: {
+      id: "Harga dan margin reseller diatur sekali di dashboard, lalu dipakai semua mitra NexShop.",
+      en: "Reseller pricing and margins set once in the dashboard, then used by every NexShop partner.",
+    },
+    url: null,
+  },
+  {
+    name: "Luna PC Bridge",
+    status: { id: "Purwarupa AI", en: "AI prototype" },
+    description: {
+      id: "Lapisan perintah Luna ke Windows: buka aplikasi, atur volume, cari file, sampai PowerShell dengan konfirmasi.",
+      en: "Luna's command layer into Windows: open apps, set the volume, find files, even PowerShell behind a confirmation.",
+    },
+    url: null,
+  },
+  {
+    name: "AkunTuntas Tax Map",
+    status: { id: "Alat internal", en: "Internal tool" },
+    description: {
+      id: "Peta aturan PPh 21, PPh Badan, dan PPN yang dipakai AkunTuntas saat menutup buku.",
+      en: "The PPh 21, corporate income tax and VAT rule map AkunTuntas uses to close the books.",
+    },
+    url: null,
+  },
+  {
+    name: "LumaWall Frame Budget",
+    status: { id: "Alat internal", en: "Internal tool" },
+    description: {
+      id: "Batas FPS, telemetri GPU, dan jeda otomatis supaya wallpaper tetap ringan saat PC dipakai kerja.",
+      en: "Frame-rate limits, GPU telemetry and automatic pause so the wallpaper stays light while the PC is working.",
+    },
+    url: null,
+  },
+  {
+    name: "Xinet Site Capture",
+    status: { id: "Alat developer", en: "Developer tool" },
+    description: {
+      id: "Skrip tangkapan layar produk untuk dokumentasi, gambar OG, dan halaman proyek Xinet.",
+      en: "A product screenshot script for documentation, OG images and Xinet project pages.",
+    },
+    url: null,
+  },
 ];
 
 export const FOOTER_PRODUCTS: { name: string; url: string | null }[] = [
   { name: "NexShop", url: "https://nexshop.cloud" },
-  { name: "SayBot", url: "https://saybot.nexshop.cloud" },
+  { name: "Arus", url: "https://arus.xinet.id" },
   { name: "AkunTuntas", url: "https://akuntuntas.xinet.id" },
+  { name: "Luna", url: "https://luna.xinet.id" },
   { name: "LumaWall", url: "https://lumawall.xinet.id" },
 ];
 
@@ -680,8 +760,8 @@ export const COPY = {
     eyebrow: { id: "Perusahaan Produk Digital", en: "Digital Product Company" },
     heading: { id: "Bangun yang berikutnya.", en: "Build what's next." },
     sub: {
-      id: "Xinet membangun produk digital di bidang commerce, komunikasi, alat bisnis, otomasi, dan teknologi yang sedang tumbuh.",
-      en: "Xinet builds digital products across commerce, communication, business tools, automation and emerging technology.",
+      id: "Xinet membangun produk digital di bidang commerce, perangkat desktop, alat bisnis, otomasi, dan AI.",
+      en: "Xinet builds digital products across commerce, desktop software, business tools, automation and AI.",
     },
     ctaPrimary: { id: "Jelajahi produk kami", en: "Explore our products" },
     ctaSecondary: { id: "Tentang Xinet", en: "About Xinet" },
@@ -715,6 +795,16 @@ export const COPY = {
       id: "Kami membangun produk digital yang terfokus, masing-masing dirancang untuk masalah tertentu namun berbagi komitmen yang sama terhadap teknologi yang berguna.",
       en: "We create focused digital products, each designed around a specific problem while sharing the same commitment to useful technology.",
     },
+    galleryLabel: {
+      id: "Tunnel cuplikan produk Xinet",
+      en: "Xinet product capture tunnel",
+    },
+    hint: {
+      id: "Tahan atau seret untuk mempercepat. Klik cuplikan untuk melihatnya lebih besar.",
+      en: "Hold or drag to speed up. Click a capture to see it larger.",
+    },
+    projectsLabel: { id: "Semua proyek Xinet", en: "Every Xinet project" },
+    close: { id: "Tutup", en: "Close" },
   },
   products: {
     eyebrow: { id: "Produk Unggulan", en: "Featured Products" },

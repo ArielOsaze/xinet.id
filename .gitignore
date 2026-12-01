@@ -49,3 +49,4 @@ next-env.d.ts
 .rb7/
 AGENTS.md
 CLAUDE.md
+/.captures/

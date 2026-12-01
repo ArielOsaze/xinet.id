@@ -2,7 +2,7 @@
 
 import { useLang } from "@/components/providers/language-provider";
 import { CAPABILITIES, COPY } from "@/lib/content";
-import { Reveal } from "@/components/ui/reveal";
+import AnimatedContent from "@/components/reactbits/AnimatedContent";
 import BorderGlow from "@/components/reactbits/BorderGlow";
 import Magnet from "@/components/reactbits/Magnet";
 
@@ -29,16 +29,23 @@ export function WhatWeBuild() {
 
   return (
     <section className="shell py-24 md:py-32">
-      <Reveal className="mb-14 md:mb-16">
+      <AnimatedContent distance={26} duration={0.8} threshold={0.15} className="mb-14 md:mb-16">
         <p className="eyebrow mb-5">{t(COPY.build.eyebrow)}</p>
         <h2 className="text-ink max-w-2xl text-[clamp(1.75rem,3.4vw,2.75rem)] leading-[1.1] font-semibold">
           {t(COPY.build.heading)}
         </h2>
-      </Reveal>
+      </AnimatedContent>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {CAPABILITIES.map((cap, i) => (
-          <Reveal key={cap.n} delay={i * 50} className="h-full">
+          <AnimatedContent
+            key={cap.n}
+            distance={34}
+            duration={0.75}
+            delay={i * 0.05}
+            threshold={0.12}
+            className="h-full"
+          >
             <Magnet
               padding={60}
               magnetStrength={18}
@@ -90,7 +97,7 @@ export function WhatWeBuild() {
                 </div>
               </BorderGlow>
             </Magnet>
-          </Reveal>
+          </AnimatedContent>
         ))}
       </div>
     </section>

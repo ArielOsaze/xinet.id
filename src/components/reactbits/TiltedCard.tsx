@@ -128,8 +128,9 @@ export default function TiltedCard({
           alt={altText}
           /* object-contain, never cover: these are product screenshots, and
              cover silently crops the product's own UI (it cut the first letter
-             off the NexShop hero headline). */
-          className="absolute top-0 left-0 object-contain rounded-[15px] will-change-transform [transform:translateZ(0)]"
+             off the NexShop hero headline). The mat colour fills the frame's
+             edges for captures that are wider than 16:10 (LumaWall). */
+          className="absolute top-0 left-0 rounded-[15px] bg-[#0B0E11] object-contain will-change-transform [transform:translateZ(0)]"
           style={{
             width: imageWidth,
             height: imageHeight

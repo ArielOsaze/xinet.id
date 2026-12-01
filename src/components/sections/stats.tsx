@@ -2,7 +2,7 @@
 
 import { useLang } from "@/components/providers/language-provider";
 import { COPY } from "@/lib/content";
-import { Reveal } from "@/components/ui/reveal";
+import AnimatedContent from "@/components/reactbits/AnimatedContent";
 import CountUp from "@/components/reactbits/CountUp";
 import SpotlightCard from "@/components/reactbits/SpotlightCard";
 
@@ -32,9 +32,9 @@ const STATS: { value: number; suffix: string; label: { id: string; en: string } 
     label: { id: "Bidang kerja", en: "Areas we work in" },
   },
   {
-    value: 2,
+    value: 3,
     suffix: "",
-    label: { id: "Platform desktop", en: "Desktop platforms" },
+    label: { id: "Platform", en: "Platforms" },
   },
   {
     value: 100,
@@ -49,7 +49,7 @@ export function Stats() {
   return (
     <section className="border-line border-t py-24 md:py-32">
       <div className="shell">
-        <Reveal className="mb-14 md:mb-16">
+        <AnimatedContent distance={26} duration={0.8} threshold={0.15} className="mb-14 md:mb-16">
           <p className="eyebrow mb-5">{t(COPY.stats.eyebrow)}</p>
           <h2 className="text-ink max-w-2xl text-[clamp(1.75rem,3.4vw,2.75rem)] leading-[1.1] font-semibold">
             {t(COPY.stats.heading)}
@@ -57,11 +57,19 @@ export function Stats() {
           <p className="text-ink mt-6 max-w-xl text-[1.0625rem] leading-relaxed opacity-80">
             {t(COPY.stats.body)}
           </p>
-        </Reveal>
+        </AnimatedContent>
 
         <dl className="border-line grid grid-cols-2 border-t border-l lg:grid-cols-4">
           {STATS.map((stat, i) => (
-            <Reveal key={stat.label.en} delay={i * 70} className="border-line border-r border-b">
+            <AnimatedContent
+              key={stat.label.en}
+              distance={30}
+              scale={0.97}
+              duration={0.7}
+              delay={i * 0.07}
+              threshold={0.18}
+              className="border-line border-r border-b"
+            >
               {/* The spotlight sits inside the cell and never paints over the
                   dividers, so the grid stays intact while hovering. */}
               <SpotlightCard
@@ -74,7 +82,7 @@ export function Stats() {
                 </dd>
                 <dt className="text-ink-muted mt-4 text-sm">{t(stat.label)}</dt>
               </SpotlightCard>
-            </Reveal>
+            </AnimatedContent>
           ))}
         </dl>
       </div>

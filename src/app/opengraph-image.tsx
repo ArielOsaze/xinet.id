@@ -183,7 +183,7 @@ export default function OpengraphImage() {
               }}
             >
               We build digital products for real-world problems: commerce,
-              communication, business tools and automation.
+              desktop software, business tools, automation and AI.
             </div>
           </div>
 
@@ -200,7 +200,7 @@ export default function OpengraphImage() {
             <span style={{ display: "flex" }}>xinet.id</span>
             <span style={{ color: "rgba(255,255,255,0.2)", display: "flex" }}>·</span>
             <span style={{ display: "flex" }}>
-              NexShop · SayBot · AkunTuntas · Amara · LumaWall
+              NexShop · Arus · AkunTuntas · Luna · LumaWall
             </span>
           </div>
         </div>

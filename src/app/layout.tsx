@@ -15,7 +15,7 @@ const jakarta = Plus_Jakarta_Sans({
 const SITE_URL = "https://xinet.id";
 const TITLE = "Xinet · Perusahaan Produk Digital Indonesia";
 const DESCRIPTION =
-  "Xinet membangun produk digital untuk commerce, komunikasi, alat bisnis, dan otomasi: NexShop, SayBot, AkunTuntas, Amara, dan LumaWall. Dibangun di Indonesia.";
+  "Xinet membangun produk digital untuk commerce, perangkat desktop, alat bisnis, otomasi, dan AI: NexShop, Arus, AkunTuntas, Luna, dan LumaWall. Dibangun di Indonesia.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -36,15 +36,16 @@ export const metadata: Metadata = {
     "NexShop Cloud",
     "top up game murah",
     "jual produk digital",
-    "SayBot",
-    "aplikasi WhatsApp bisnis",
-    "chatbot WhatsApp Indonesia",
+    "Arus",
+    "download manager Windows",
+    "download manager ringan",
     "AkunTuntas",
     "software akuntansi",
     "aplikasi pembukuan",
     "software pajak Indonesia",
-    "Amara AI Assistant",
-    "asisten AI Indonesia",
+    "Luna",
+    "asisten AI Windows",
+    "asisten suara Indonesia",
     "LumaWall",
     "live wallpaper Windows",
     "wallpaper hidup Windows",
@@ -157,12 +158,12 @@ const STRUCTURED_DATA = {
           position: 2,
           item: {
             "@type": "SoftwareApplication",
-            name: "SayBot",
-            applicationCategory: "BusinessApplication",
+            name: "Arus",
+            applicationCategory: "UtilitiesApplication",
             description:
-              "Ruang kerja perpesanan multi-kanal untuk WhatsApp, Telegram, Email, dan Chat Website.",
-            url: "https://saybot.nexshop.cloud",
-            operatingSystem: "Web",
+              "Manajer unduhan Windows yang ringan dengan banyak koneksi per file, antrean, jadwal, dan berbagi folder lewat Wi-Fi lokal.",
+            url: "https://arus.xinet.id",
+            operatingSystem: "Windows",
             publisher: { "@id": `${SITE_URL}/#organization` },
           },
         },
@@ -185,11 +186,12 @@ const STRUCTURED_DATA = {
           position: 4,
           item: {
             "@type": "SoftwareApplication",
-            name: "Amara AI Assistant",
+            name: "Luna",
             applicationCategory: "UtilitiesApplication",
             description:
-              "Asisten AI desktop dengan avatar 3D dan percakapan suara.",
-            operatingSystem: "Windows",
+              "Asisten suara Windows dengan avatar VRM, kendali PC, dan pendamping Android lewat jaringan rumah.",
+            url: "https://luna.xinet.id",
+            operatingSystem: "Windows, Android",
             publisher: { "@id": `${SITE_URL}/#organization` },
           },
         },

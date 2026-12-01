@@ -101,7 +101,7 @@ the site. The hierarchy calms down as the visitor scrolls:
 | Area | Motion |
 | --- | --- |
 | Hero | logo blur-to-sharp entrance (CSS keyframes, ~1.8s), DarkVeil WebGL veil |
-| Ecosystem | `TileReveal` scroll sequence (fly-in → zoom → clear) |
+| Ecosystem | `PassageGallery` canvas tunnel — captures drift past on their own, pointer accelerates, click enlarges |
 | Products | `SpotlightCard` pointer spotlight + 2.5° tilt |
 | Editorial | word-by-word `ScrollReveal`, simple `Reveal` entrances |
 | Footer | effectively static |
@@ -109,15 +109,15 @@ the site. The hierarchy calms down as the visitor scrolls:
 Performance and accessibility rules baked in:
 
 - **`prefers-reduced-motion`** — the hero logo lands on its final frame, the
-  tile sequence is skipped entirely (content renders plainly, no extra scroll),
-  and a global CSS rule neutralises remaining transitions.
+  gallery renders one still frame (photos stay reachable through the product
+  links under the section), and a global CSS rule neutralises remaining
+  transitions.
 - **WebGL is conditional** — `DarkVeil` mounts only at ≥768px with a fine
   pointer, unmounts when scrolled out of view or when the tab is hidden, and is
   lazily imported so it stays out of the initial bundle. Mobile never pays for it.
 - **Tilt is disabled** on touch devices.
-- Only `transform` / `opacity` / `filter` animate, and the tile sequence writes
-  to the DOM inside a single rAF callback so React never re-renders while
-  scrolling.
+- Only `transform` / `opacity` / `filter` animate, and the gallery paints to a
+  canvas inside its own rAF loop so React never re-renders while it cruises.
 
 Two upstream React Bits components were hardened:
 
@@ -129,8 +129,9 @@ Two upstream React Bits components were hardened:
 - `PixelTransition` — the stock version reads `window` during render, which
   breaks prerendering. Capability detection moved into an effect.
 
-`TileReveal` is a native implementation: React Bits Pro ships it under a paid
-licence, so the documented behaviour was reproduced here without the dependency.
+`PassageGallery` is a native implementation: React Bits Pro ships it under a
+paid licence, so the documented behaviour was reproduced here with plain
+canvas 2D and no dependency.
 
 ## Deployment (Vercel)
 

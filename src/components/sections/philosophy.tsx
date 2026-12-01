@@ -2,16 +2,20 @@
 
 import { useLang } from "@/components/providers/language-provider";
 import { COPY } from "@/lib/content";
-import ScrollReveal from "@/components/reactbits/ScrollReveal";
+import ScrollFloat from "@/components/reactbits/ScrollFloat";
 import ScrollVelocity from "@/components/reactbits/ScrollVelocity";
+import AnimatedContent from "@/components/reactbits/AnimatedContent";
 
 /**
  * Philosophy — one editorial statement, given room to breathe.
  *
- * The closing line runs as a ReactBits ScrollVelocity marquee: its speed and
- * direction react to how fast the visitor is scrolling, so the section feels
- * connected to the page rather than looping on its own. Static for
- * reduced-motion users (the global CSS rule neutralises the transform).
+ * The heading is a ReactBits ScrollFloat: each word rises out of its own
+ * baseline and settles as the section enters, so the sentence assembles itself
+ * while the visitor scrolls into it. The closing line runs as a ScrollVelocity
+ * marquee whose speed reacts to the scroll, and the body settles in just after
+ * the heading. Reduced-motion users still get the full sentence: ScrollFloat's
+ * words end at their resting state, and the global CSS rule neutralises the
+ * marquee transform.
  */
 export function Philosophy() {
   const { t } = useLang();
@@ -19,19 +23,28 @@ export function Philosophy() {
   return (
     <section className="py-28 md:py-40">
       <div className="shell mx-auto max-w-4xl text-center">
-        <ScrollReveal
-          baseOpacity={0.12}
-          enableBlur
-          blurStrength={6}
+        <ScrollFloat
+          as="h2"
+          animationDuration={0.95}
+          stagger={0.045}
+          scrollStart="top 88%"
+          scrollEnd="center 55%"
           containerClassName="!my-0"
           textClassName="!text-[clamp(1.75rem,4.4vw,3.5rem)] !leading-[1.14] !font-semibold !text-ink !tracking-[-0.035em]"
         >
           {t(COPY.philosophy.heading)}
-        </ScrollReveal>
+        </ScrollFloat>
 
-        <p className="text-ink-muted mx-auto mt-10 max-w-2xl text-[1.0625rem] leading-relaxed">
-          {t(COPY.philosophy.body)}
-        </p>
+        <AnimatedContent
+          distance={26}
+          duration={0.9}
+          threshold={0.18}
+          className="mx-auto mt-10 max-w-2xl"
+        >
+          <p className="text-ink-muted text-[1.0625rem] leading-relaxed">
+            {t(COPY.philosophy.body)}
+          </p>
+        </AnimatedContent>
       </div>
 
       {/* Scroll-reactive marquee. Kept to a single line so it reads as a

@@ -2,7 +2,7 @@
 
 import { LogoLoop, type LogoItem } from "@/components/reactbits/LogoLoop";
 import { useLang } from "@/components/providers/language-provider";
-import { COPY, PRODUCTS, STRIP } from "@/lib/content";
+import { COPY, STRIP } from "@/lib/content";
 
 /**
  * ProductStrip — a moving strip of the products Xinet owns and develops.
@@ -13,19 +13,13 @@ import { COPY, PRODUCTS, STRIP } from "@/lib/content";
 export function ProductStrip() {
   const { t } = useLang();
 
-  const byName = new Map(PRODUCTS.map((p) => [p.name, p]));
-
   const items: LogoItem[] = STRIP.map((name) => {
-    const product = byName.get(name);
-    const hue = product?.hue ?? "245 247 248";
-
     return {
       node: (
         <span className="group inline-flex items-center gap-2.5 whitespace-nowrap">
           <span
             aria-hidden="true"
-            className="block size-2 rounded-[3px] transition-transform duration-500 group-hover:scale-125 motion-reduce:transition-none"
-            style={{ backgroundColor: `rgb(${hue})` }}
+            className="bg-accent block size-2 rounded-[3px] transition-transform duration-500 group-hover:scale-125 motion-reduce:transition-none"
           />
           <span className="text-ink-muted group-hover:text-ink text-[0.9375rem] font-medium tracking-[-0.01em] transition-colors duration-300 motion-reduce:transition-none">
             {name}

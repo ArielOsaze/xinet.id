@@ -220,6 +220,11 @@ export function Constellation({ className }: { className?: string }) {
     const clamp01 = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
 
     const draw = (now: number) => {
+      // The first ResizeObserver tick can land before the host has a box. Drawing
+      // with w/h = 0 made NEAR 0, so distToPointer / NEAR went NaN and
+      // createRadialGradient threw. Wait for a real box; resize() restarts us.
+      if (!(w > 0) || !(h > 0)) return;
+
       // `time` is the animation clock; slowing it is how reduced motion is
       // honoured, so every consumer below scales automatically.
       //

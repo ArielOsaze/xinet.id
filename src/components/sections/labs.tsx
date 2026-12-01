@@ -2,20 +2,31 @@
 
 import { useLang } from "@/components/providers/language-provider";
 import { COPY, LAB_CATEGORIES, LAB_ITEMS } from "@/lib/content";
-import { Reveal } from "@/components/ui/reveal";
+import AnimatedContent from "@/components/reactbits/AnimatedContent";
+import { LogoLoop } from "@/components/reactbits/LogoLoop";
 import PixelTransition from "@/components/reactbits/PixelTransition";
-import SpotlightCard from "@/components/reactbits/SpotlightCard";
 import { ScrollLink } from "@/components/ui/scroll-link";
 import { cn } from "@/lib/utils";
 
 /**
  * XinetLabs — the one place allowed slightly more experimental motion.
  *
- * PixelTransition is used on a single element (the section's index tile) and
- * nowhere else, so the section feels alive without turning into a showcase.
+ * The work list is a pair of slow marquee rows running in opposite directions,
+ * paused under the pointer so any card can be read. It is the same LogoLoop
+ * that drives the product strip, repurposed for cards: every experiment stays
+ * in motion without the section growing taller than the page can carry.
+ *
+ * PixelTransition remains on a single element (the section's index tile) so the
+ * section feels alive without turning into a showcase.
  */
 export function Labs() {
   const { t, lang } = useLang();
+
+  const half = Math.ceil(LAB_ITEMS.length / 2);
+  const rows = [
+    LAB_ITEMS.slice(0, half).map((item, i) => ({ item, index: i + 1 })),
+    LAB_ITEMS.slice(half).map((item, i) => ({ item, index: half + i + 1 })),
+  ];
 
   return (
     <section id="labs" className="border-line scroll-mt-24 border-t py-24 md:py-32">
@@ -23,7 +34,7 @@ export function Labs() {
         <div className="grid gap-14 lg:grid-cols-12 lg:gap-16">
           {/* Left: statement + categories */}
           <div className="lg:col-span-7">
-            <Reveal>
+            <AnimatedContent distance={26} duration={0.8} threshold={0.15}>
               <p className="eyebrow mb-5">{t(COPY.labs.eyebrow)}</p>
               <h2 className="text-ink text-[clamp(1.75rem,3.6vw,3rem)] leading-[1.08] font-semibold tracking-[-0.03em]">
                 {t(COPY.labs.heading)}
@@ -31,9 +42,9 @@ export function Labs() {
               <p className="text-ink-muted mt-6 max-w-lg text-[1.0625rem] leading-relaxed">
                 {t(COPY.labs.body)}
               </p>
-            </Reveal>
+            </AnimatedContent>
 
-            <Reveal delay={80} className="mt-11">
+            <AnimatedContent distance={20} duration={0.7} delay={0.08} threshold={0.15} className="mt-11">
               <p className="eyebrow mb-5">{t(COPY.labs.categoriesLabel)}</p>
               <ul className="flex flex-wrap gap-2">
                 {LAB_CATEGORIES.map((cat) => (
@@ -45,9 +56,9 @@ export function Labs() {
                   </li>
                 ))}
               </ul>
-            </Reveal>
+            </AnimatedContent>
 
-            <Reveal delay={140} className="mt-10">
+            <AnimatedContent distance={20} duration={0.7} delay={0.14} threshold={0.15} className="mt-10">
               <ScrollLink
                 href="#labs-work"
                 className="group/cta text-ink inline-flex items-center gap-2 text-sm font-medium underline decoration-transparent underline-offset-4 transition-colors duration-300 hover:underline motion-reduce:transition-none"
@@ -60,11 +71,11 @@ export function Labs() {
                   →
                 </span>
               </ScrollLink>
-            </Reveal>
+            </AnimatedContent>
           </div>
 
           {/* Right: the experimental tile — the only pixel-transition surface */}
-          <Reveal delay={60} className="lg:col-span-5">
+          <AnimatedContent distance={30} duration={0.85} delay={0.06} threshold={0.15} className="lg:col-span-5">
             <div className="border-line bg-surface relative overflow-hidden rounded-2xl border">
               <PixelTransition
                 gridSize={9}
@@ -90,46 +101,84 @@ export function Labs() {
                 }
               />
             </div>
-          </Reveal>
+          </AnimatedContent>
         </div>
 
-        {/* Lab projects — real, honestly labelled by stage */}
+        {/* Lab projects — real parts of the products and tools, labelled by stage */}
         <div id="labs-work" className="mt-20 scroll-mt-24">
-          <p className="eyebrow mb-8">{t(COPY.labs.currentLabel)}</p>
+          <AnimatedContent
+            distance={20}
+            duration={0.7}
+            threshold={0.2}
+            className="mb-8 flex flex-wrap items-end justify-between gap-3"
+          >
+            <p className="eyebrow">{t(COPY.labs.currentLabel)}</p>
+            <p className="text-ink-subtle font-mono text-[0.6875rem] tracking-[0.08em] uppercase">
+              {String(LAB_ITEMS.length).padStart(2, "0")}{" "}
+              {lang === "id" ? "eksperimen berjalan" : "experiments running"}
+            </p>
+          </AnimatedContent>
 
-          <ul className="border-line grid grid-cols-1 border-t border-l md:grid-cols-3">
-            {LAB_ITEMS.map((item, i) => (
-              <Reveal
-                key={item.name}
-                as="li"
-                delay={i * 60}
-                className="border-line group border-r border-b transition-colors duration-500 motion-reduce:transition-none"
-              >
-                {/* SpotlightCard: a soft light that tracks the pointer. It is the
-                    quiet counterpart to the pixel tile above — same family of
-                    motion, far lower amplitude, so the grid stays legible. */}
-                <SpotlightCard
-                  spotlightColor="rgba(34, 199, 232, 0.10)"
-                  className="!h-full !rounded-none !border-0 !bg-transparent !p-7"
-                >
-                  <div className="mb-4 flex items-center gap-2.5">
-                    <span className="border-line-strong text-ink-subtle rounded-full border px-2.5 py-0.5 text-[0.625rem] font-medium tracking-[0.1em] uppercase">
-                      {t(item.status)}
-                    </span>
-                  </div>
-                  <h3 className="text-ink font-mono text-[1rem] font-medium tracking-[-0.01em]">
-                    {item.name}
-                  </h3>
-                  <p className="text-ink-muted mt-2.5 text-sm leading-relaxed">
-                    {t(item.description)}
-                  </p>
-                </SpotlightCard>
-              </Reveal>
+          <div
+            // Fade both edges so the rows read as a wall that continues past
+            // the viewport instead of two strips that were cut off.
+            style={{
+              maskImage:
+                "linear-gradient(90deg, transparent, black 7%, black 93%, transparent)",
+              WebkitMaskImage:
+                "linear-gradient(90deg, transparent, black 7%, black 93%, transparent)",
+            }}
+            className="flex flex-col gap-4"
+          >
+            {rows.map((row, rowIndex) => (
+              <LogoLoop
+                key={rowIndex}
+                logos={row.map(({ item, index }) => ({
+                  node: <LabCard item={item} index={index} />,
+                  ariaLabel: item.name,
+                  title: item.name,
+                }))}
+                speed={rowIndex === 0 ? 24 : 19}
+                direction={rowIndex === 0 ? "left" : "right"}
+                logoHeight={15}
+                gap={16}
+                pauseOnHover
+                ariaLabel={`${t(COPY.labs.currentLabel)} ${rowIndex + 1}`}
+              />
             ))}
-          </ul>
+          </div>
         </div>
       </div>
     </section>
+  );
+}
+
+function LabCard({
+  item,
+  index,
+}: {
+  item: (typeof LAB_ITEMS)[number];
+  index: number;
+}) {
+  const { t } = useLang();
+
+  return (
+    <div className="border-line flex h-[10.5rem] w-[21rem] flex-col rounded-xl border bg-[#0B0E11] p-5">
+      <div className="flex items-center justify-between gap-3">
+        <span className="border-line-strong text-ink-subtle rounded-full border px-2.5 py-0.5 text-[0.625rem] font-medium tracking-[0.1em] uppercase">
+          {t(item.status)}
+        </span>
+        <span className="text-ink-subtle font-mono text-[0.6875rem]">
+          {String(index).padStart(2, "0")}
+        </span>
+      </div>
+      <h3 className="text-ink mt-3.5 font-mono text-[0.9375rem] font-medium tracking-[-0.01em]">
+        {item.name}
+      </h3>
+      <p className="text-ink-muted mt-2 line-clamp-3 text-[0.8125rem] leading-relaxed">
+        {t(item.description)}
+      </p>
+    </div>
   );
 }
 
