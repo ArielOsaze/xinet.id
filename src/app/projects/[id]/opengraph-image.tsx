@@ -36,7 +36,10 @@ function readPng(relPath: string): string {
   try {
     const buf = readFileSync(join(process.cwd(), "public", relPath.replace(/^\//, "")));
     return `data:image/png;base64,${buf.toString("base64")}`;
-  } catch {
+  } catch (err) {
+    // Screenshot produk tidak ditemukan: kartu tetap dibuat tanpanya, tapi
+    // jangan sampai kegagalan ini hilang tanpa jejak.
+    console.warn(`[og] screenshot gagal dibaca (${relPath}):`, err);
     return "";
   }
 }
@@ -45,7 +48,8 @@ function wordmarkDataUrl(): string {
   try {
     const buf = readFileSync(join(process.cwd(), "public/brand/xinet-wordmark.png"));
     return `data:image/png;base64,${buf.toString("base64")}`;
-  } catch {
+  } catch (err) {
+    console.warn("[og] wordmark gagal dibaca, memakai fallback teks:", err);
     return "";
   }
 }

@@ -25,7 +25,10 @@ function wordmarkDataUrl(): string {
   try {
     const buf = readFileSync(join(process.cwd(), "public/brand/xinet-wordmark.png"));
     return `data:image/png;base64,${buf.toString("base64")}`;
-  } catch {
+  } catch (err) {
+    // Jangan diam-diam: kartu tetap dibuat dengan teks "XINET" sebagai pengganti,
+    // tapi kegagalan baca file harus terlihat di log build.
+    console.warn("[og] wordmark gagal dibaca, memakai fallback teks:", err);
     return "";
   }
 }
