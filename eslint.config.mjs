@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Folder scratch berisi snapshot/eksperimen; bukan sumber aplikasi,
+    // jadi jangan ikut dipindai oleh gate lint.
+    ".shots/**",
   ]),
 ]);
 

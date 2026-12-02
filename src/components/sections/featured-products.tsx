@@ -41,8 +41,6 @@ export function FeaturedProducts() {
 }
 
 function StackedProducts() {
-  const { t } = useLang();
-
   return (
     <ScrollStack
       useWindowScroll

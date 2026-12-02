@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useLang } from "@/components/providers/language-provider";
 import { Reveal } from "@/components/ui/reveal";
 import { Cta, CtaArrow } from "@/components/ui/cta";
@@ -13,7 +12,6 @@ import BorderGlow from "@/components/reactbits/BorderGlow";
 import AnimatedContent from "@/components/reactbits/AnimatedContent";
 import ScrollFloat from "@/components/reactbits/ScrollFloat";
 import TiltedCard from "@/components/reactbits/TiltedCard";
-import CountUp from "@/components/reactbits/CountUp";
 import StarBorder from "@/components/reactbits/StarBorder";
 import GlareHover from "@/components/reactbits/GlareHover";
 import type { Product, ProjectDetail } from "@/lib/content";
