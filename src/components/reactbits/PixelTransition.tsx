@@ -13,6 +13,8 @@ interface PixelTransitionProps {
   className?: string;
   style?: CSSProperties;
   aspectRatio?: string;
+  /** Drive the switch from outside; hover and tap are disabled when provided. */
+  active?: boolean;
 }
 
 const PixelTransition: React.FC<PixelTransitionProps> = ({
@@ -24,12 +26,14 @@ const PixelTransition: React.FC<PixelTransitionProps> = ({
   once = false,
   aspectRatio = '100%',
   className = '',
-  style = {}
+  style = {},
+  active
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const pixelGridRef = useRef<HTMLDivElement | null>(null);
   const activeRef = useRef<HTMLDivElement | null>(null);
   const delayedCallRef = useRef<gsap.core.Tween | null>(null);
+  const controlled = active !== undefined;
 
   const [isActive, setIsActive] = useState<boolean>(false);
   // Touch capability can only be known in the browser. Defaulting to false keeps
@@ -124,6 +128,26 @@ const PixelTransition: React.FC<PixelTransitionProps> = ({
     if (!isActive) animatePixels(true);
     else if (isActive && !once) animatePixels(false);
   };
+
+  // Controlled mode: follow the `active` prop. The ref-sync effect is declared
+  // first so it commits before the switch effect below on every render. The
+  // initial idle state needs no animation — animating it on mount would flash
+  // the pixel mosaic before the first real switch.
+  const animateRef = useRef<(activate: boolean) => void>(() => {});
+  const appliedRef = useRef<boolean | null>(null);
+  useEffect(() => {
+    animateRef.current = animatePixels;
+  });
+  useEffect(() => {
+    if (active === undefined) return;
+    if (appliedRef.current === active) return;
+    const first = appliedRef.current === null;
+    appliedRef.current = active;
+    if (first && !active) return;
+    animateRef.current(active);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
+
   return (
     <div
       ref={containerRef}
@@ -140,12 +164,12 @@ const PixelTransition: React.FC<PixelTransitionProps> = ({
         overflow-hidden
       `}
       style={style}
-      onMouseEnter={!isTouchDevice ? handleEnter : undefined}
-      onMouseLeave={!isTouchDevice ? handleLeave : undefined}
-      onClick={isTouchDevice ? handleClick : undefined}
-      onFocus={!isTouchDevice ? handleEnter : undefined}
-      onBlur={!isTouchDevice ? handleLeave : undefined}
-      tabIndex={0}
+      onMouseEnter={!controlled && !isTouchDevice ? handleEnter : undefined}
+      onMouseLeave={!controlled && !isTouchDevice ? handleLeave : undefined}
+      onClick={!controlled && isTouchDevice ? handleClick : undefined}
+      onFocus={!controlled && !isTouchDevice ? handleEnter : undefined}
+      onBlur={!controlled && !isTouchDevice ? handleLeave : undefined}
+      tabIndex={controlled ? undefined : 0}
     >
       <div style={{ paddingTop: aspectRatio }} />
 

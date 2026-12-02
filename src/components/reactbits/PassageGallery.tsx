@@ -23,12 +23,16 @@ import { cn } from "@/lib/utils";
  *  - Plain canvas 2D. Perspective is one divide per corner; photos are mapped
  *    onto their surface quads with a two-triangle affine approximation, which is
  *    visually indistinguishable from texture mapping at these sizes.
- *  - Cell placement and photo selection come from a hash of the cell's absolute
- *    ring index, so a tile keeps its image as it travels, and nothing re-renders
- *    React during the sequence.
+ *  - Cell placement comes from a hash of the cell's absolute ring index, and
+ *    photos are dealt from one continuous deterministic walk through the item
+ *    list — so a tile keeps its image as it travels, the same capture never
+ *    reappears in a neighbouring ring, and nothing re-renders React during the
+ *    sequence.
  *  - Page scrolling is never hijacked. The tunnel cruises on its own; holding
- *    the pointer accelerates it, and a click opens a photo full-screen. On a
- *    landing page, a component that swallows the wheel is a trap, not a feature.
+ *    the pointer accelerates it. Clicking a photo aims the camera at that cell
+ *    and dollies into it, and the lightbox settles in from that final frame —
+ *    the tunnel itself is the transition. On a landing page, a component that
+ *    swallows the wheel is a trap, not a feature.
  *  - prefers-reduced-motion gets one still frame, no cruising and no pointer
  *    lean. The photos remain reachable through the product links below the
  *    section, so no content depends on the animation.
@@ -80,6 +84,12 @@ type PassageGalleryProps = {
   paused?: boolean;
   /** Accessible label for the close control of the opened photo. */
   closeLabel?: string;
+  /** Accessible label for the control that starts the tunnel sound. */
+  soundEnableLabel?: string;
+  /** Accessible label for the control that mutes it. */
+  soundDisableLabel?: string;
+  /** One-line prompt shown until the browser lets the corridor sound start. */
+  soundHint?: string;
   className?: string;
   style?: CSSProperties;
 };
@@ -104,8 +114,8 @@ function gcd(a: number, b: number): number {
 /**
  * A stride coprime with the item count. Walking the item list by this step
  * visits every image before repeating one, so a single ring never shows the
- * same capture twice; the ring-seeded start point then keeps repeats from
- * lining up between rings.
+ * same capture twice; the deal carrying on across rings then keeps a repeat
+ * from landing in the ring beside the original.
  */
 function chooseStride(len: number, seed: number) {
   if (len <= 2) return 1;
@@ -159,6 +169,602 @@ function quadRect(quad: Quad): ScreenRect {
   return { left: minX, top: minY, width: maxX - minX, height: maxY - minY };
 }
 
+type SoundRig = {
+  setActive: (active: boolean) => void;
+  hoverTick: () => void;
+  enter: () => void;
+  open: () => void;
+  boost: (on: boolean) => void;
+  dispose: () => void;
+};
+
+/**
+ * Synthesised corridor sound, created only from a user click so it satisfies
+ * autoplay policy. The palette is deliberately filmic-futuristic rather than
+ * organ-like: a high, airy pad of detuned glass sines drifting through a slowly
+ * opening filter and bright stereo dust above it. The bed sits low in the mix —
+ * a quiet room tone, not a soundtrack — and there is no sustained bass tone
+ * anywhere, so it can never read as a speaker hum. Touches and speed ticks are
+ * soft glass clicks; entering the corridor plays a gentle four-note bloom, and
+ * diving into a capture is the one loud moment: a riser sucks the air in, a
+ * short pitched impact lands as the cell fills the frame, and struck glass
+ * rings through the panel opening. Everything is oscillators, noise and
+ * filters — no audio assets — and a gentle compressor keeps the mix glued.
+ */
+function createSoundRig(): SoundRig | null {
+  const Ctor =
+    window.AudioContext ??
+    (window as Window & { webkitAudioContext?: typeof AudioContext })
+      .webkitAudioContext;
+  if (!Ctor) return null;
+
+  const ctx = new Ctor();
+
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -18;
+  comp.knee.value = 22;
+  comp.ratio.value = 4;
+  comp.attack.value = 0.006;
+  comp.release.value = 0.32;
+  comp.connect(ctx.destination);
+
+  const master = ctx.createGain();
+  master.gain.value = 0;
+  master.connect(comp);
+
+  // Cathedral space: a stereo impulse of dark, slowly decaying noise.
+  const impulseLength = Math.floor(ctx.sampleRate * 2.6);
+  const impulse = ctx.createBuffer(2, impulseLength, ctx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const data = impulse.getChannelData(ch);
+    let lp = 0;
+    for (let i = 0; i < impulseLength; i++) {
+      const t = i / impulseLength;
+      lp = 0.86 * lp + 0.14 * (Math.random() * 2 - 1);
+      data[i] = lp * Math.pow(1 - t, 2.6);
+    }
+  }
+  const reverb = ctx.createConvolver();
+  reverb.buffer = impulse;
+  const reverbGain = ctx.createGain();
+  reverbGain.gain.value = 0.5;
+  const reverbSend = ctx.createGain();
+  reverbSend.gain.value = 1;
+  reverbSend.connect(reverb);
+  reverb.connect(reverbGain);
+  reverbGain.connect(master);
+
+  const voices: OscillatorNode[] = [];
+  const startVoice = (osc: OscillatorNode) => {
+    osc.start();
+    voices.push(osc);
+  };
+
+  // Glass pad: a high, open Cadd9 shimmer voicing. The 170 Hz high-pass paired
+  // with a C4 floor keeps every sustained note above the woozy lower-mid band,
+  // so the bed can never read as a speaker hum.
+  const padBus = ctx.createGain();
+  padBus.gain.value = 0.75;
+  const padHigh = ctx.createBiquadFilter();
+  padHigh.type = "highpass";
+  padHigh.frequency.value = 170;
+  padHigh.Q.value = 0.55;
+  const padFilter = ctx.createBiquadFilter();
+  padFilter.type = "lowpass";
+  padFilter.frequency.value = 1400;
+  padFilter.Q.value = 0.45;
+  const padDry = ctx.createGain();
+  padDry.gain.value = 0.6;
+  const padWet = ctx.createGain();
+  padWet.gain.value = 0.55;
+  padBus.connect(padHigh);
+  padHigh.connect(padFilter);
+  padFilter.connect(padDry);
+  padDry.connect(master);
+  padFilter.connect(padWet);
+  padWet.connect(reverbSend);
+
+  const chord: Array<[number, number, number]> = [
+    [261.63, 0.015, -0.5], // C4 — pad floor, deliberately above the hum band
+    [329.63, 0.015, 0.48], // E4
+    [493.88, 0.012, -0.18], // B4
+    [523.25, 0.011, 0.62], // C5
+    [659.25, 0.009, 0.12], // E5
+    [783.99, 0.0065, -0.4], // G5
+  ];
+  for (const [freq, level, pan] of chord) {
+    const voice = ctx.createGain();
+    voice.gain.value = level;
+    let panner: StereoPannerNode | null = null;
+    if (typeof ctx.createStereoPanner === "function") {
+      panner = ctx.createStereoPanner();
+      panner.pan.value = pan;
+      voice.connect(panner);
+      panner.connect(padBus);
+    } else {
+      voice.connect(padBus);
+    }
+    // Two sines a few cents apart give each note a slow crystal beat instead
+    // of the lockstep thickness that made the old chord hum.
+    for (const detune of [-5, 5]) {
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      osc.detune.value = detune;
+      const half = ctx.createGain();
+      half.gain.value = 0.5;
+      osc.connect(half);
+      half.connect(voice);
+      startVoice(osc);
+    }
+    // Every note breathes and drifts on its own clock.
+    const breath = ctx.createOscillator();
+    breath.type = "sine";
+    breath.frequency.value = 0.03 + Math.random() * 0.06;
+    const breathDepth = ctx.createGain();
+    breathDepth.gain.value = level * 0.35;
+    breath.connect(breathDepth);
+    breathDepth.connect(voice.gain);
+    startVoice(breath);
+    if (panner) {
+      const drift = ctx.createOscillator();
+      drift.type = "sine";
+      drift.frequency.value = 0.008 + Math.random() * 0.012;
+      const driftDepth = ctx.createGain();
+      driftDepth.gain.value = 0.15;
+      drift.connect(driftDepth);
+      driftDepth.connect(panner.pan);
+      startVoice(drift);
+    }
+  }
+
+  // The filter itself is the slow tide: 750 Hz to 2050 Hz over ~48 seconds.
+  const padTide = ctx.createOscillator();
+  padTide.type = "sine";
+  padTide.frequency.value = 0.021;
+  const padTideDepth = ctx.createGain();
+  padTideDepth.gain.value = 650;
+  padTide.connect(padTideDepth);
+  padTideDepth.connect(padFilter.frequency);
+  startVoice(padTide);
+
+  // Shimmer: two quiet high sines, spread wide and trembling independently.
+  const shimmerGain = ctx.createGain();
+  shimmerGain.gain.value = 0.0045;
+  const shimmerA = ctx.createOscillator();
+  shimmerA.type = "sine";
+  shimmerA.frequency.value = 1318.51;
+  const shimmerB = ctx.createOscillator();
+  shimmerB.type = "sine";
+  shimmerB.frequency.value = 1975.53;
+  const shimmerBLevel = ctx.createGain();
+  shimmerBLevel.gain.value = 0.55;
+  shimmerA.connect(shimmerGain);
+  shimmerB.connect(shimmerBLevel);
+  shimmerBLevel.connect(shimmerGain);
+  const shimmerWet = ctx.createGain();
+  shimmerWet.gain.value = 0.85;
+  shimmerGain.connect(shimmerWet);
+  shimmerWet.connect(reverbSend);
+  if (typeof ctx.createStereoPanner === "function") {
+    const panner = ctx.createStereoPanner();
+    const panLfo = ctx.createOscillator();
+    panLfo.type = "sine";
+    panLfo.frequency.value = 0.013;
+    const panDepth = ctx.createGain();
+    panDepth.gain.value = 0.4;
+    panLfo.connect(panDepth);
+    panDepth.connect(panner.pan);
+    shimmerGain.connect(panner);
+    panner.connect(master);
+    startVoice(panLfo);
+  } else {
+    shimmerGain.connect(master);
+  }
+  const trem = ctx.createOscillator();
+  trem.type = "sine";
+  trem.frequency.value = 0.05;
+  const tremDepth = ctx.createGain();
+  tremDepth.gain.value = 0.002;
+  trem.connect(tremDepth);
+  tremDepth.connect(shimmerGain.gain);
+  startVoice(shimmerA);
+  startVoice(shimmerB);
+  startVoice(trem);
+
+  // Bright noise reused by the air bed and the click transients. Flat
+  // spectrum on purpose: the old low-passed noise had nothing left above
+  // 5 kHz, so the air layer came out silent.
+  const noiseLength = Math.floor(ctx.sampleRate * 3);
+  const noiseBuffer = ctx.createBuffer(1, noiseLength, ctx.sampleRate);
+  const noise = noiseBuffer.getChannelData(0);
+  for (let i = 0; i < noiseLength; i++) {
+    noise[i] = (Math.random() * 2 - 1) * 0.7;
+  }
+
+  // Air: high stereo dust above the pad, breathing very slowly. It sits above
+  // 4.8 kHz so it reads as space, not as room noise.
+  const airHigh = ctx.createBiquadFilter();
+  airHigh.type = "highpass";
+  airHigh.frequency.value = 4800;
+  airHigh.Q.value = 0.5;
+  const airGain = ctx.createGain();
+  airGain.gain.value = 0.0065;
+  airHigh.connect(airGain);
+  airGain.connect(master);
+  const airWet = ctx.createGain();
+  airWet.gain.value = 0.6;
+  airGain.connect(airWet);
+  airWet.connect(reverbSend);
+  const air = ctx.createBufferSource();
+  air.buffer = noiseBuffer;
+  air.loop = true;
+  air.connect(airHigh);
+  air.start();
+  const airBreath = ctx.createOscillator();
+  airBreath.type = "sine";
+  airBreath.frequency.value = 0.037;
+  const airBreathDepth = ctx.createGain();
+  airBreathDepth.gain.value = 0.0022;
+  airBreath.connect(airBreathDepth);
+  airBreathDepth.connect(airGain.gain);
+  startVoice(airBreath);
+
+  let lastTick = -1;
+  let closed = false;
+  let active = false;
+
+  // A glass click: a bright, short band-passed noise transient.
+  const click = (level: number, lo: number, hi: number, decay: number) => {
+    const at = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuffer;
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = lo + Math.random() * (hi - lo);
+    bp.Q.value = 1.9;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(level, at + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + decay);
+    src.connect(bp);
+    bp.connect(g);
+    if (typeof ctx.createStereoPanner === "function") {
+      const panner = ctx.createStereoPanner();
+      panner.pan.value = Math.random() * 0.9 - 0.45;
+      g.connect(panner);
+      panner.connect(master);
+    } else {
+      g.connect(master);
+    }
+    src.start(at, Math.random() * 0.4, 0.06);
+    src.stop(at + 0.08);
+  };
+
+  // Sub swell: a low sine that rises and falls away — a floor drop every few
+  // seconds, never a sustained tone.
+  const pulse = (at: number) => {
+    const osc = ctx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(60, at);
+    osc.frequency.exponentialRampToValueAtTime(34, at + 2.2);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(0.03, at + 0.38);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 2.6);
+    osc.connect(g);
+    g.connect(master);
+    const wet = ctx.createGain();
+    wet.gain.value = 0.25;
+    g.connect(wet);
+    wet.connect(reverbSend);
+    osc.start(at);
+    osc.stop(at + 2.7);
+  };
+
+  // Glass ping: a single high note with a long, wet tail, panned at random.
+  const pings = [1567.98, 1760, 2093, 2349.32, 2637.02];
+  const ping = (at: number) => {
+    const freq = pings[Math.floor(Math.random() * pings.length)];
+    const level = 0.005 + Math.random() * 0.0025;
+    const life = 0.8 + Math.random() * 0.6;
+    for (const [partial, amp] of [[1, 1], [2, 0.15]] as const) {
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = freq * partial;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, at);
+      g.gain.linearRampToValueAtTime(level * amp, at + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + life);
+      osc.connect(g);
+      if (typeof ctx.createStereoPanner === "function") {
+        const panner = ctx.createStereoPanner();
+        panner.pan.value = Math.random() * 1.5 - 0.75;
+        g.connect(panner);
+        panner.connect(master);
+        g.connect(reverbSend);
+      } else {
+        g.connect(master);
+        g.connect(reverbSend);
+      }
+      osc.start(at);
+      osc.stop(at + life + 0.05);
+    }
+  };
+
+  // The two sparse layers run on loose timers; they sleep while the corridor
+  // is off screen and pick up again when it returns to view.
+  let pulseTimer = 0;
+  let pingTimer = 0;
+  const queuePulse = (delay: number) => {
+    pulseTimer = window.setTimeout(() => {
+      if (closed) return;
+      if (active) pulse(ctx.currentTime + 0.05);
+      queuePulse(5200 + Math.random() * 3000);
+    }, delay);
+  };
+  const queuePing = (delay: number) => {
+    pingTimer = window.setTimeout(() => {
+      if (closed) return;
+      if (active) ping(ctx.currentTime + 0.05);
+      queuePing(3800 + Math.random() * 3200);
+    }, delay);
+  };
+  queuePulse(1800);
+  queuePing(1400);
+
+  // Warp ticks while the corridor is pushed: quick glass ticks in a light
+  // rhythm, every fourth one a step higher.
+  let tickTimer = 0;
+  let tickCount = 0;
+  const ticksOn = () => {
+    if (tickTimer) return;
+    tickTimer = window.setInterval(() => {
+      tickCount++;
+      const accent = tickCount % 4 === 0;
+      click(accent ? 0.016 : 0.012, accent ? 3000 : 2600, accent ? 4400 : 3800, 0.05);
+    }, 150);
+  };
+  const ticksOff = () => {
+    if (!tickTimer) return;
+    window.clearInterval(tickTimer);
+    tickTimer = 0;
+  };
+
+  // Broadband noise for the crossing rush — the click source is tiny and
+  // tuned for transients, this one is a smooth sweep.
+  const warpLength = Math.floor(ctx.sampleRate * 2);
+  const warpBuffer = ctx.createBuffer(1, warpLength, ctx.sampleRate);
+  const warpNoise = warpBuffer.getChannelData(0);
+  for (let i = 0; i < warpLength; i++) {
+    warpNoise[i] = (Math.random() * 2 - 1) * 0.8;
+  }
+
+  // Struck glass note used by the entrance bloom and the dive chime.
+  const glass = (
+    freq: number,
+    at: number,
+    level: number,
+    duration: number,
+    pan = 0,
+  ) => {
+    for (const [partial, amp] of [[1, 1], [2, 0.14]] as const) {
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = freq * partial;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, at);
+      g.gain.linearRampToValueAtTime(level * amp, at + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+      osc.connect(g);
+      if (typeof ctx.createStereoPanner === "function") {
+        const panner = ctx.createStereoPanner();
+        panner.pan.value = pan;
+        g.connect(panner);
+        panner.connect(master);
+        g.connect(reverbSend);
+      } else {
+        g.connect(master);
+        g.connect(reverbSend);
+      }
+      osc.start(at);
+      osc.stop(at + duration + 0.05);
+    }
+  };
+
+  return {
+    setActive(next) {
+      if (closed || next === active) return;
+      active = next;
+      const t = ctx.currentTime;
+      master.gain.cancelScheduledValues(t);
+      master.gain.setTargetAtTime(next ? 0.9 : 0, t, next ? 0.6 : 0.3);
+      if (next && ctx.state === "suspended") {
+        // A blocked resume simply leaves the rig silent until the next real
+        // gesture; it must not surface as an unhandled rejection.
+        ctx.resume().catch(() => {});
+      }
+    },
+    hoverTick() {
+      if (!active || closed) return;
+      const t = ctx.currentTime;
+      if (t - lastTick < 0.12) return;
+      lastTick = t;
+      click(0.008, 3200, 4800, 0.03);
+    },
+    enter() {
+      if (!active || closed) return;
+      const t = ctx.currentTime;
+      // Waking up: a rising four-note glass bloom as the air opens.
+      glass(440, t, 0.011, 1.9, -0.25);
+      glass(523.25, t + 0.14, 0.0095, 1.8, 0.2);
+      glass(659.25, t + 0.28, 0.008, 1.7, -0.15);
+      glass(987.77, t + 0.46, 0.006, 1.6, 0.35);
+      airGain.gain.cancelScheduledValues(t);
+      airGain.gain.setTargetAtTime(0.03, t, 0.14);
+      airGain.gain.setTargetAtTime(0.0065, t + 0.8, 0.6);
+      reverbGain.gain.cancelScheduledValues(t);
+      reverbGain.gain.setTargetAtTime(0.62, t, 0.18);
+      reverbGain.gain.setTargetAtTime(0.5, t + 0.9, 0.7);
+      padFilter.frequency.cancelScheduledValues(t);
+      padFilter.frequency.setTargetAtTime(1800, t, 0.3);
+      padFilter.frequency.setTargetAtTime(1400, t + 1.2, 0.9);
+    },
+    open() {
+      if (!active || closed) return;
+      const t = ctx.currentTime;
+      // Crossing through: a riser sucks the air inward for half a second, then
+      // one pitched impact lands as the cell fills the frame. The impact is a
+      // transient, not a tone — it falls 150 Hz → 38 Hz and is gone within a
+      // second, with a midrange body layer so small speakers still punch.
+      const riser = ctx.createBufferSource();
+      riser.buffer = warpBuffer;
+      const riserBand = ctx.createBiquadFilter();
+      riserBand.type = "bandpass";
+      riserBand.Q.value = 1.1;
+      riserBand.frequency.setValueAtTime(380, t);
+      riserBand.frequency.exponentialRampToValueAtTime(3400, t + 0.42);
+      const riserGain = ctx.createGain();
+      riserGain.gain.setValueAtTime(0.0001, t);
+      riserGain.gain.exponentialRampToValueAtTime(0.03, t + 0.38);
+      riserGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      riser.connect(riserBand);
+      if (typeof ctx.createStereoPanner === "function") {
+        const riserPan = ctx.createStereoPanner();
+        riserPan.pan.setValueAtTime(-0.5, t);
+        riserPan.pan.linearRampToValueAtTime(0.5, t + 0.45);
+        riserBand.connect(riserPan);
+        riserPan.connect(riserGain);
+      } else {
+        riserBand.connect(riserGain);
+      }
+      riserGain.connect(master);
+      const riserWet = ctx.createGain();
+      riserWet.gain.value = 0.6;
+      riserGain.connect(riserWet);
+      riserWet.connect(reverbSend);
+      riser.start(t, Math.random() * 0.4, 0.55);
+      riser.stop(t + 0.6);
+
+      const at = t + 0.42;
+      const boom = ctx.createOscillator();
+      boom.type = "sine";
+      boom.frequency.setValueAtTime(150, at);
+      boom.frequency.exponentialRampToValueAtTime(38, at + 0.7);
+      const boomGain = ctx.createGain();
+      boomGain.gain.setValueAtTime(0.0001, at);
+      boomGain.gain.linearRampToValueAtTime(0.12, at + 0.008);
+      boomGain.gain.exponentialRampToValueAtTime(0.0001, at + 1.0);
+      boom.connect(boomGain);
+      boomGain.connect(master);
+      const boomWet = ctx.createGain();
+      boomWet.gain.value = 0.22;
+      boomGain.connect(boomWet);
+      boomWet.connect(reverbSend);
+      boom.start(at);
+      boom.stop(at + 1.05);
+
+      const body = ctx.createOscillator();
+      body.type = "triangle";
+      body.frequency.setValueAtTime(180, at);
+      body.frequency.exponentialRampToValueAtTime(45, at + 0.5);
+      const bodyGain = ctx.createGain();
+      bodyGain.gain.setValueAtTime(0.0001, at);
+      bodyGain.gain.linearRampToValueAtTime(0.045, at + 0.006);
+      bodyGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.55);
+      body.connect(bodyGain);
+      bodyGain.connect(master);
+      body.start(at);
+      body.stop(at + 0.6);
+
+      // An air snap on top so the hit reads even where the low end cannot.
+      const crack = ctx.createBufferSource();
+      crack.buffer = noiseBuffer;
+      const crackHigh = ctx.createBiquadFilter();
+      crackHigh.type = "highpass";
+      crackHigh.frequency.value = 1800;
+      const crackGain = ctx.createGain();
+      crackGain.gain.setValueAtTime(0, at);
+      crackGain.gain.linearRampToValueAtTime(0.03, at + 0.003);
+      crackGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.05);
+      crack.connect(crackHigh);
+      crackHigh.connect(crackGain);
+      crackGain.connect(master);
+      crack.start(at, Math.random() * 0.4, 0.08);
+      crack.stop(at + 0.09);
+
+      // A wide final whoosh under the panel opening.
+      const whoosh = ctx.createBufferSource();
+      whoosh.buffer = warpBuffer;
+      const whooshBand = ctx.createBiquadFilter();
+      whooshBand.type = "bandpass";
+      whooshBand.Q.value = 1;
+      whooshBand.frequency.setValueAtTime(900, at);
+      whooshBand.frequency.exponentialRampToValueAtTime(420, at + 0.8);
+      const whooshGain = ctx.createGain();
+      whooshGain.gain.setValueAtTime(0.0001, at);
+      whooshGain.gain.exponentialRampToValueAtTime(0.022, at + 0.05);
+      whooshGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.85);
+      whoosh.connect(whooshBand);
+      if (typeof ctx.createStereoPanner === "function") {
+        const whooshPan = ctx.createStereoPanner();
+        whooshPan.pan.setValueAtTime(-0.6, at);
+        whooshPan.pan.linearRampToValueAtTime(0.6, at + 0.8);
+        whooshBand.connect(whooshPan);
+        whooshPan.connect(whooshGain);
+      } else {
+        whooshBand.connect(whooshGain);
+      }
+      whooshGain.connect(master);
+      const whooshWet = ctx.createGain();
+      whooshWet.gain.value = 0.7;
+      whooshGain.connect(whooshWet);
+      whooshWet.connect(reverbSend);
+      whoosh.start(at, Math.random() * 0.4, 0.95);
+      whoosh.stop(at + 1.0);
+
+      // Bloom riding the impact, ringing through the panel opening.
+      glass(659.25, at + 0.02, 0.018, 1.6, -0.3);
+      glass(987.77, at + 0.1, 0.015, 1.5, 0.25);
+      glass(1318.51, at + 0.18, 0.01, 1.4, -0.1);
+
+      shimmerGain.gain.cancelScheduledValues(at);
+      shimmerGain.gain.setTargetAtTime(0.011, at, 0.2);
+      shimmerGain.gain.setTargetAtTime(0.0045, at + 0.9, 0.7);
+      reverbGain.gain.cancelScheduledValues(at);
+      reverbGain.gain.setTargetAtTime(0.85, at, 0.1);
+      reverbGain.gain.setTargetAtTime(0.5, at + 1.2, 0.6);
+    },
+    boost(on) {
+      if (!active || closed) return;
+      const t = ctx.currentTime;
+      // Leaning in opens the pad a touch and starts the glass tick.
+      padFilter.frequency.setTargetAtTime(on ? 2000 : 1400, t, 0.3);
+      if (on) ticksOn();
+      else ticksOff();
+    },
+    dispose() {
+      if (closed) return;
+      closed = true;
+      ticksOff();
+      window.clearTimeout(pulseTimer);
+      window.clearTimeout(pingTimer);
+      const t = ctx.currentTime;
+      master.gain.cancelScheduledValues(t);
+      master.gain.setTargetAtTime(0, t, 0.1);
+      window.setTimeout(() => {
+        void ctx.close().catch(() => {});
+      }, 400);
+      try {
+        for (const voice of voices) voice.stop();
+        air.stop();
+      } catch {
+        /* already stopped */
+      }
+    },
+  };
+}
+
 export function PassageGallery({
   items,
   colors = ["#22c7e8", "#0f5f73"],
@@ -176,6 +782,9 @@ export function PassageGallery({
   hover = true,
   paused = false,
   closeLabel = "Close",
+  soundEnableLabel = "Turn sound on",
+  soundDisableLabel = "Turn sound off",
+  soundHint = "Click anywhere for sound",
   className,
   style,
 }: PassageGalleryProps) {
@@ -183,9 +792,15 @@ export function PassageGallery({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const itemsRef = useRef(items);
   const imagesRef = useRef(new Map<string, HTMLImageElement>());
+  const scaledRef = useRef(new Map<string, HTMLCanvasElement>());
   const redrawRef = useRef<() => void>(() => {});
-  const hoveredRef = useRef<Omit<Hovered, "key"> | null>(null);
+  const hoveredRef = useRef<Hovered | null>(null);
   const hoveredKeyRef = useRef(-1);
+  const audioRef = useRef<SoundRig | null>(null);
+  const prevOverflowRef = useRef("");
+  const diveCloseRef = useRef<() => void>(() => {});
+  const [soundOn, setSoundOn] = useState(true);
+  const [soundStarted, setSoundStarted] = useState(false);
   const [reduced, setReduced] = useState(false);
   const [focus, setFocus] = useState<{
     item: PassageGalleryItem;
@@ -203,14 +818,100 @@ export function PassageGallery({
     return () => mq.removeEventListener("change", apply);
   }, []);
 
+  // openFocus locks page scroll; if this view unmounts while the lightbox is
+  // open (navigation), make sure the page cannot be left unscrollable.
+  useEffect(
+    () => () => {
+      document.documentElement.style.overflow = prevOverflowRef.current;
+    },
+    [],
+  );
+
+  // Sound is part of the corridor and on by default, but it respects the
+  // browser's autoplay policy: the rig is only built after the visitor's first
+  // real gesture (or at once when they arrive with activation already given),
+  // so nothing is ever blocked or played behind their back. The toggle mutes,
+  // and the rig still goes quiet whenever the tunnel leaves the viewport or
+  // the tab is hidden. The two-note swell fires the first time the corridor is
+  // actually on screen, so the sound enters with the animation, not the click.
+  useEffect(() => {
+    if (!soundOn) return;
+    let rig: SoundRig | null = null;
+    let announced = false;
+    let inView = false;
+    let disposed = false;
+    const root = rootRef.current;
+
+    const applyActive = () => {
+      if (!rig) return;
+      const active = inView && !document.hidden;
+      rig.setActive(active);
+      if (active && !announced) {
+        announced = true;
+        rig.enter();
+      }
+    };
+
+    const io = new IntersectionObserver((entries) => {
+      inView = entries[0]?.isIntersecting ?? false;
+      applyActive();
+    });
+    if (root) io.observe(root);
+
+    const onVisibility = () => applyActive();
+    document.addEventListener("visibilitychange", onVisibility);
+
+    const start = () => {
+      if (disposed || rig) return;
+      rig = createSoundRig();
+      if (!rig) {
+        setSoundOn(false);
+        return;
+      }
+      audioRef.current = rig;
+      setSoundStarted(true);
+      applyActive();
+    };
+
+    const userActivation = (
+      navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }
+    ).userActivation;
+    const onGesture = (event: Event) => {
+      if ((event.target as Element | null)?.closest?.("[data-sound-toggle]")) return;
+      window.removeEventListener("pointerdown", onGesture, true);
+      window.removeEventListener("keydown", onGesture, true);
+      start();
+    };
+    if (userActivation?.hasBeenActive) {
+      start();
+    } else {
+      window.addEventListener("pointerdown", onGesture, true);
+      window.addEventListener("keydown", onGesture, true);
+    }
+
+    return () => {
+      disposed = true;
+      io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pointerdown", onGesture, true);
+      window.removeEventListener("keydown", onGesture, true);
+      rig?.dispose();
+      if (rig && audioRef.current === rig) audioRef.current = null;
+    };
+  }, [soundOn]);
+
   // The rAF loop and the focus overlay read the latest items through this ref;
   // syncing in an effect keeps the ref write outside of render.
   useEffect(() => {
     itemsRef.current = items;
   }, [items]);
 
-  // Warm every capture once; drawImage picks them up from the cache.
+  // Warm every capture once and keep a downscaled copy for the frame loop.
+  // The captures are multi-megapixel; resampling them into 20–500px cells on
+  // every frame is the most expensive work on this canvas. A ≤640px tile copy
+  // moves that cost to load time and leaves the per-frame samples cheap.
   useEffect(() => {
+    const TEXTURE_MAX = 640;
     for (const { src } of items) {
       let img = imagesRef.current.get(src);
       if (!img) {
@@ -219,47 +920,70 @@ export function PassageGallery({
         img.src = src;
         imagesRef.current.set(src, img);
       }
-      if (!img.complete) {
-        img.addEventListener("load", () => redrawRef.current(), {
-          once: true,
-        });
-      }
+      const prepare = () => {
+        if (scaledRef.current.has(src)) return;
+        const iw = img!.naturalWidth;
+        const ih = img!.naturalHeight;
+        if (!iw || !ih) return;
+        const scale = Math.min(1, TEXTURE_MAX / Math.max(iw, ih));
+        const tile = document.createElement("canvas");
+        tile.width = Math.max(1, Math.round(iw * scale));
+        tile.height = Math.max(1, Math.round(ih * scale));
+        const tctx = tile.getContext("2d");
+        if (!tctx) return;
+        tctx.imageSmoothingQuality = "high";
+        tctx.drawImage(img!, 0, 0, tile.width, tile.height);
+        scaledRef.current.set(src, tile);
+        redrawRef.current();
+      };
+      if (img.complete && img.naturalWidth > 0) prepare();
+      else img.addEventListener("load", prepare, { once: true });
     }
   }, [items]);
 
-  const openFocus = useCallback((target: Omit<Hovered, "key">) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const host = canvas.getBoundingClientRect();
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+  const openFocus = useCallback(
+    (target: Omit<Hovered, "key">, fromLocal?: ScreenRect) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      // Lock page scroll before measuring: hiding the scrollbar shifts the
+      // layout a few pixels, and the handover rect must match the canvas
+      // box after that shift, not before it.
+      const html = document.documentElement;
+      prevOverflowRef.current = html.style.overflow;
+      html.style.overflow = "hidden";
+      const host = canvas.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
 
-    let width = Math.min(vw * 0.92, 1180);
-    let height = width / 1.6;
-    const maxHeight = vh * 0.7;
-    if (height > maxHeight) {
-      height = maxHeight;
-      width = height * 1.6;
-    }
+      let width = Math.min(vw * 0.92, 1180);
+      let height = width / 1.6;
+      const maxHeight = vh * 0.7;
+      if (height > maxHeight) {
+        height = maxHeight;
+        width = height * 1.6;
+      }
 
-    setFocus({
-      item: target.item,
-      index: target.index,
-      count: itemsRef.current.length,
-      from: {
-        left: host.left + target.rect.left,
-        top: host.top + target.rect.top,
-        width: target.rect.width,
-        height: target.rect.height,
-      },
-      to: {
-        left: (vw - width) / 2,
-        top: (vh - height) / 2 - 6,
-        width,
-        height,
-      },
-    });
-  }, []);
+      const source = fromLocal ?? target.rect;
+      setFocus({
+        item: target.item,
+        index: target.index,
+        count: itemsRef.current.length,
+        from: {
+          left: host.left + source.left,
+          top: host.top + source.top,
+          width: source.width,
+          height: source.height,
+        },
+        to: {
+          left: (vw - width) / 2,
+          top: (vh - height) / 2 - 6,
+          width,
+          height,
+        },
+      });
+    },
+    [],
+  );
 
   const paletteKey = colors.join("|");
 
@@ -270,7 +994,10 @@ export function PassageGallery({
     if (!root || !canvas || !ctx) return;
 
     ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
+    // Source tiles are already downscaled with high-quality sampling; the
+    // frame loop only needs cheap bilinear filtering, which keeps scrolling
+    // smooth while the corridor animates.
+    ctx.imageSmoothingQuality = "medium";
 
     const size = { w: 0, h: 0, dpr: 1 };
     const halfW = lanes / 2;
@@ -285,10 +1012,16 @@ export function PassageGallery({
     // cropped to the cell's own aspect instead of being squashed into it.
     const photoAspect = (1 - gap) / (cellY - pad * 0.7);
     const near = 0.32;
-    const rings = 17;
+    // Only as deep as the fog lets you see: past ~13 cells the rings are dim
+    // enough that drawing (and texturing) them is wasted GPU time.
+    const rings = 13;
     const edgeColor = colors[0];
     const glowRgb = hexToRgb(colors[0]);
     const glowColor = `rgba(${glowRgb[0]}, ${glowRgb[1]}, ${glowRgb[2]},`;
+    // The centre glow never changes shape, only its position with the lean and
+    // the dive; rasterising the gradient into a sprite once keeps a full-frame
+    // shader fill out of every frame.
+    let glowSprite: HTMLCanvasElement | null = null;
     const reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     let raf = 0;
@@ -311,6 +1044,26 @@ export function PassageGallery({
 
     const staticFrame = () => paused || reduceQuery.matches;
 
+    // Click-to-enter: the camera aims at the clicked cell and dollies into it,
+    // then the lightbox takes over from that final frame. All plain numbers —
+    // the dive never re-renders React until it is time to open the overlay.
+    const lastView = { cx: 0, cy: 0, focal: 1 };
+    const dive = {
+      phase: "idle" as "idle" | "in" | "hold" | "out",
+      start: 0,
+      target: null as Hovered | null,
+      key: -1,
+      sx: 0,
+      sy: 0,
+      rx: 0,
+      ry: 0,
+      fill: 6,
+      quad: null as Quad | null,
+      fade: 1,
+      aspect: photoAspect,
+      src: null as string | null,
+    };
+
     const getImage = (src: string) => {
       let img = imagesRef.current.get(src);
       if (!img) {
@@ -322,6 +1075,83 @@ export function PassageGallery({
       return img;
     };
 
+    // Photos are dealt from one continuous walk through the item list: every
+    // ring picks up where the previous ring left off, so a capture only comes
+    // back around after the whole list has been dealt — never in the ring
+    // beside it. Deterministic and forward-only with travel, so a tile keeps
+    // its image as it scrolls past.
+    const walk = { through: 0, ordinal: 0 };
+    const ringPhotoCount = (ring: number) => {
+      let n = 0;
+      for (let j = 0; j < lanes; j++) {
+        for (let s = 0; s < 2; s++) if (hash(ring, j, s, 101) < floorFill) n++;
+      }
+      for (let side = 0; side < 2; side++) {
+        for (let row = 0; row < wallRows; row++) {
+          if (hash(ring, row, side, 11) < photoFill) n++;
+        }
+      }
+      return n;
+    };
+
+    /** Prefer the downscaled tile; fall back to the full image until it exists. */
+    const getDrawable = (
+      src: string,
+    ): { el: CanvasImageSource; w: number; h: number } | null => {
+      const tile = scaledRef.current.get(src);
+      if (tile) return { el: tile, w: tile.width, h: tile.height };
+      const img = getImage(src);
+      if (img.complete && img.naturalWidth > 0) {
+        return { el: img, w: img.naturalWidth, h: img.naturalHeight };
+      }
+      return null;
+    };
+
+    /**
+     * Full-resolution source for the dive cell only. The downscaled tile is
+     * fine across the tunnel, but at 6-26x zoom it would be visibly soft — and
+     * the sharp DOM image would then pop in at the handover. One cell at full
+     * resolution per frame costs little.
+     */
+    const getFull = (src: string): { el: CanvasImageSource; w: number; h: number } | null => {
+      const img = getImage(src);
+      if (img.complete && img.naturalWidth > 0) {
+        return { el: img, w: img.naturalWidth, h: img.naturalHeight };
+      }
+      return getDrawable(src);
+    };
+
+    const startDive = (target: Hovered) => {
+      if (staticFrame()) {
+        audioRef.current?.open();
+        openFocus(target);
+        return;
+      }
+      if (dive.phase !== "idle") return;
+      const { rect } = target;
+      dive.target = target;
+      dive.key = target.key;
+      dive.sx = rect.left + rect.width / 2;
+      dive.sy = rect.top + rect.height / 2;
+      dive.rx = (dive.sx - lastView.cx) / lastView.focal;
+      dive.ry = (dive.sy - lastView.cy) / lastView.focal;
+      // Land with the cell covering the panel on both axes — whatever its
+      // projected shape — so the visible frame is photo edge to edge when the
+      // lightbox takes over.
+      dive.fill = Math.min(
+        26,
+        Math.max(
+          2,
+          (size.w * 1.28) / Math.max(rect.width, 1),
+          (size.h * 1.28) / Math.max(rect.height, 1),
+        ),
+      );
+      dive.quad = null;
+      dive.start = performance.now();
+      dive.phase = "in";
+      audioRef.current?.open();
+    };
+
     const pathQuad = (quad: Quad) => {
       ctx.beginPath();
       ctx.moveTo(quad[0][0], quad[0][1]);
@@ -329,15 +1159,6 @@ export function PassageGallery({
       ctx.lineTo(quad[2][0], quad[2][1]);
       ctx.lineTo(quad[3][0], quad[3][1]);
       ctx.closePath();
-    };
-
-    /** Point at (a, b) ∈ [0,1]² on the quad, interpolated bilinearly. */
-    const quadPoint = (quad: Quad, a: number, b: number): Point => {
-      const topX = quad[0][0] + (quad[1][0] - quad[0][0]) * a;
-      const topY = quad[0][1] + (quad[1][1] - quad[0][1]) * a;
-      const botX = quad[3][0] + (quad[2][0] - quad[3][0]) * a;
-      const botY = quad[3][1] + (quad[2][1] - quad[3][1]) * a;
-      return [topX + (botX - topX) * b, topY + (botY - topY) * b];
     };
 
     const outlineTile = (quad: Quad, alpha: number) => {
@@ -362,7 +1183,7 @@ export function PassageGallery({
       uv0: Point,
       uv1: Point,
       uv2: Point,
-      img: HTMLImageElement,
+      img: CanvasImageSource,
       sx: number,
       sy: number,
       sw: number,
@@ -392,77 +1213,92 @@ export function PassageGallery({
       ctx.restore();
     };
 
+    /** Centre crop of the capture cut to `aspect` — the window a cell samples. */
+    const cropWindow = (
+      imgAspect: number,
+      aspect: number,
+    ): [number, number, number, number] => {
+      const tol = 0.03;
+      let u0 = 0;
+      let v0 = 0;
+      let u1 = 1;
+      let v1 = 1;
+      if (imgAspect > aspect * (1 + tol)) {
+        const f = aspect / imgAspect;
+        u0 = (1 - f) / 2;
+        u1 = 1 - u0;
+      } else if (imgAspect < aspect / (1 + tol)) {
+        const f = imgAspect / aspect;
+        v0 = (1 - f) / 2;
+        v1 = 1 - v0;
+      }
+      return [u0, v0, u1, v1];
+    };
+
     const drawPhoto = (
       quad: Quad,
-      img: HTMLImageElement,
+      tex: { el: CanvasImageSource; w: number; h: number } | null,
       fade: number,
       hot: boolean,
       aspect = photoAspect,
+      uvCrop?: [number, number, number, number],
     ) => {
       pathQuad(quad);
       ctx.globalAlpha = fade * 0.9;
       ctx.fillStyle = "#0d1115";
       ctx.fill();
 
-      if (img.complete && img.naturalWidth > 0) {
-        // Contain, never stretch. The capture is drawn into the largest inner
-        // quad whose proportions match its own ratio, so every screenshot keeps
-        // its true shape; whatever gap remains stays as the dark cell around
-        // it. UV cropping would fill the cell but squash the capture, which is
-        // exactly the anomaly this avoids. Floor and ceiling cells are square
-        // in world space, so they pass aspect=1 and read as 16:10 screens
-        // mounted flat on the surface.
-        const iw = img.naturalWidth;
-        const ih = img.naturalHeight;
-        const imgAspect = iw / ih;
-        const tol = 0.02;
+      // Far tiles are a handful of pixels on screen; sampling the capture into
+      // them costs a clip + two affine draws per cell and shows nothing. The
+      // flat surface plus the hairline is indistinguishable at that size.
+      let minX = quad[0][0];
+      let maxX = minX;
+      let minY = quad[0][1];
+      let maxY = minY;
+      for (let i = 1; i < 4; i++) {
+        if (quad[i][0] < minX) minX = quad[i][0];
+        if (quad[i][0] > maxX) maxX = quad[i][0];
+        if (quad[i][1] < minY) minY = quad[i][1];
+        if (quad[i][1] > maxY) maxY = quad[i][1];
+      }
+      const onScreenPixels = (maxX - minX) * (maxY - minY);
 
-        let fit: Quad = quad;
-        if (imgAspect > aspect * (1 + tol)) {
-          const f = aspect / imgAspect;
-          const b0 = (1 - f) / 2;
-          fit = [
-            quadPoint(quad, 0, b0),
-            quadPoint(quad, 1, b0),
-            quadPoint(quad, 1, 1 - b0),
-            quadPoint(quad, 0, 1 - b0),
-          ];
-        } else if (imgAspect < aspect / (1 + tol)) {
-          const f = imgAspect / aspect;
-          const a0 = (1 - f) / 2;
-          fit = [
-            quadPoint(quad, a0, 0),
-            quadPoint(quad, 1 - a0, 0),
-            quadPoint(quad, 1 - a0, 1),
-            quadPoint(quad, a0, 1),
-          ];
-        }
+      if (tex && (hot || onScreenPixels >= 260)) {
+        // Fill the cell at the cell's own ratio, never by stretching. The
+        // sampled UV window is the centre of the capture cut to the cell's
+        // proportions — the same result as re-capturing the screen in a window
+        // of that ratio — so walls, floor and ceiling are covered edge to edge
+        // with no empty bands and no squashed UI. Floor and ceiling cells are
+        // square in world space and simply get a square centre cut.
+        const iw = tex.w;
+        const ih = tex.h;
+        const [u0, v0, u1, v1] = uvCrop ?? cropWindow(iw / ih, aspect);
 
         ctx.globalAlpha = fade;
         ctx.save();
-        pathQuad(fit);
+        pathQuad(quad);
         ctx.clip();
         textureTriangle(
-          fit[0],
-          fit[1],
-          fit[2],
-          [0, 0],
-          [1, 0],
-          [1, 1],
-          img,
+          quad[0],
+          quad[1],
+          quad[2],
+          [u0, v0],
+          [u1, v0],
+          [u1, v1],
+          tex.el,
           0,
           0,
           iw,
           ih,
         );
         textureTriangle(
-          fit[0],
-          fit[2],
-          fit[3],
-          [0, 0],
-          [1, 1],
-          [0, 1],
-          img,
+          quad[0],
+          quad[2],
+          quad[3],
+          [u0, v0],
+          [u1, v1],
+          [u0, v1],
+          tex.el,
           0,
           0,
           iw,
@@ -495,17 +1331,61 @@ export function PassageGallery({
       ctx.fillStyle = backgroundColor;
       ctx.fillRect(0, 0, w, h);
 
-      const focal = (h * 0.5) / Math.tan((fov * Math.PI) / 360);
-      const lean = reduced || paused ? 0 : look;
-      const cx = w / 2 + lookX * w * 0.05 * lean;
-      const cy = h / 2 + lookY * h * 0.042 * lean;
+      const now = performance.now();
+      let diveP = 0;
+      if (dive.phase === "in") {
+        diveP = Math.min(1, (now - dive.start) / 560);
+      } else if (dive.phase === "hold") {
+        diveP = 1;
+      } else if (dive.phase === "out") {
+        const back = Math.min(1, (now - dive.start) / 460);
+        diveP = 1 - back;
+        if (back >= 1) dive.phase = "idle";
+      }
+      const diving = dive.phase !== "idle" || diveP > 0;
 
-      const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.55);
-      glow.addColorStop(0, `${glowColor}0.07)`);
-      glow.addColorStop(0.45, `${glowColor}0.02)`);
-      glow.addColorStop(1, `${glowColor}0)`);
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, w, h);
+      const focal0 = (h * 0.5) / Math.tan((fov * Math.PI) / 360);
+      const lean = reduced || paused || diving ? 0 : look;
+      let cx = w / 2 + lookX * w * 0.05 * lean;
+      let cy = h / 2 + lookY * h * 0.042 * lean;
+      let focal = focal0;
+      lastView.cx = cx;
+      lastView.cy = cy;
+      lastView.focal = focal0;
+
+      if (diving && diveP > 0) {
+        // The clicked cell glides to the centre of the frame while the lens
+        // pushes in toward it. Moving the projection centre is the 2D
+        // equivalent of turning the camera to that corner of the tunnel.
+        const e = diveP * diveP * (3 - 2 * diveP);
+        focal = focal0 * (1 + (dive.fill - 1) * e);
+        cx = dive.sx + (w / 2 - dive.sx) * e - focal * dive.rx;
+        cy = dive.sy + (h / 2 - dive.sy) * e - focal * dive.ry;
+      }
+
+      if (!glowSprite || glowSprite.width !== w || glowSprite.height !== h) {
+        const sprite = document.createElement("canvas");
+        sprite.width = Math.max(1, w);
+        sprite.height = Math.max(1, h);
+        const sctx = sprite.getContext("2d");
+        if (sctx) {
+          const glow = sctx.createRadialGradient(
+            w / 2,
+            h / 2,
+            0,
+            w / 2,
+            h / 2,
+            Math.max(w, h) * 0.55,
+          );
+          glow.addColorStop(0, `${glowColor}0.07)`);
+          glow.addColorStop(0.45, `${glowColor}0.02)`);
+          glow.addColorStop(1, `${glowColor}0)`);
+          sctx.fillStyle = glow;
+          sctx.fillRect(0, 0, w, h);
+        }
+        glowSprite = sprite;
+      }
+      ctx.drawImage(glowSprite, Math.round(cx - w / 2), Math.round(cy - h / 2));
 
       const project = (x: number, y: number, z: number): Point => [
         cx + (focal * x) / z,
@@ -515,7 +1395,25 @@ export function PassageGallery({
       const frac = travel - Math.floor(travel);
       const baseRing = Math.floor(travel);
       const currentItems = itemsRef.current;
+      const itemCount = currentItems.length;
+      // One stride for every ring keeps the deal continuous; a coprime step
+      // means no ring ever shows the same capture twice.
+      const stride = chooseStride(itemCount, 0.6180339887);
       let hovered: Hovered | null = null;
+
+      // Ordinal at the start of each visible ring, carried from the walk.
+      const ordinals: number[] = [];
+      if (itemCount > 0) {
+        while (walk.through < baseRing + 1) {
+          walk.ordinal = (walk.ordinal + ringPhotoCount(walk.through)) % itemCount;
+          walk.through++;
+        }
+        let acc = walk.ordinal;
+        for (let k = 1; k <= rings; k++) {
+          ordinals[k] = acc;
+          acc = (acc + ringPhotoCount(baseRing + k)) % itemCount;
+        }
+      }
 
       for (let k = rings; k >= 1; k--) {
         const zNear = k - frac;
@@ -525,15 +1423,7 @@ export function PassageGallery({
         const fade = Math.exp(-(zNear + 0.4) * 0.16 * fog);
         const ring = baseRing + k;
 
-        // Every photo cell in one ring gets a different capture before any
-        // repeats: a coprime stride walks the whole list, and the ring-seeded
-        // start keeps copies from lining up between rings.
-        const itemCount = currentItems.length;
-        const stride = chooseStride(itemCount, hash(ring, 0, 0, 73));
-        const startIndex =
-          itemCount > 0
-            ? Math.floor(hash(ring, 0, 0, 71) * itemCount) % itemCount
-            : 0;
+        const startIndex = itemCount > 0 ? (ordinals[k] * stride) % itemCount : 0;
         let photoOrdinal = 0;
 
         for (let j = 0; j < lanes; j++) {
@@ -557,8 +1447,26 @@ export function PassageGallery({
               const index = (startIndex + photoOrdinal * stride) % itemCount;
               photoOrdinal++;
               const item = currentItems[index];
-              drawPhoto(quad, getImage(item.src), fade, hoveredKeyRef.current === key, 1);
-              if (hover && pointer.inside && pointInQuad(pointer.x, pointer.y, quad)) {
+              const isDiveCell = diving && key === dive.key;
+              drawPhoto(
+                quad,
+                isDiveCell ? getFull(item.src) : getDrawable(item.src),
+                fade,
+                hoveredKeyRef.current === key,
+                1,
+              );
+              if (isDiveCell) {
+                dive.quad = quad;
+                dive.fade = fade;
+                dive.aspect = 1;
+                dive.src = item.src;
+              }
+              if (
+                hover &&
+                !diving &&
+                pointer.inside &&
+                pointInQuad(pointer.x, pointer.y, quad)
+              ) {
                 hovered = { key, item, index, rect: quadRect(quad) };
               }
             } else {
@@ -599,8 +1507,25 @@ export function PassageGallery({
               const index = (startIndex + photoOrdinal * stride) % itemCount;
               photoOrdinal++;
               const item = currentItems[index];
-              drawPhoto(quad, getImage(item.src), fade, hoveredKeyRef.current === key);
-              if (hover && pointer.inside && pointInQuad(pointer.x, pointer.y, quad)) {
+              const isDiveCell = diving && key === dive.key;
+              drawPhoto(
+                quad,
+                isDiveCell ? getFull(item.src) : getDrawable(item.src),
+                fade,
+                hoveredKeyRef.current === key,
+              );
+              if (isDiveCell) {
+                dive.quad = quad;
+                dive.fade = fade;
+                dive.aspect = photoAspect;
+                dive.src = item.src;
+              }
+              if (
+                hover &&
+                !diving &&
+                pointer.inside &&
+                pointInQuad(pointer.x, pointer.y, quad)
+              ) {
                 hovered = { key, item, index, rect: quadRect(quad) };
               }
             } else {
@@ -610,9 +1535,54 @@ export function PassageGallery({
         }
       }
 
+      if (diving && dive.quad && dive.src) {
+        // Lift the entered cell above the tunnel while the camera rushes in,
+        // so a nearer ring can never swallow the photo being flown into. The
+        // hover accent stays on it so the edge does not flicker off at click.
+        const tex = getFull(dive.src);
+        let quad: Quad = dive.quad;
+        let uv: [number, number, number, number] | undefined;
+        let alpha = Math.min(1, dive.fade * 1.4);
+        // A cell seen at an angle never fills the panel by itself — its far
+        // edge stays short of the frame, so a straight handover would flash
+        // background bands and then pop when the DOM panel paints. Over the
+        // back half of the flight, bend the quad onto the panel rect and
+        // relax the crop to the panel's cover window: the frozen frame and
+        // the lightbox then share one framing, pixel for pixel.
+        const settle = Math.min(1, Math.max(0, (diveP - 0.55) / 0.45));
+        const bend = settle * settle * (3 - 2 * settle);
+        if (bend > 0 && tex) {
+          const frame: Quad = [
+            [0, 0],
+            [w, 0],
+            [w, h],
+            [0, h],
+          ];
+          quad = dive.quad.map((point, i) => [
+            point[0] + (frame[i][0] - point[0]) * bend,
+            point[1] + (frame[i][1] - point[1]) * bend,
+          ]) as Quad;
+          const imgAspect = tex.w / tex.h;
+          const cell = cropWindow(imgAspect, dive.aspect);
+          const panel = cropWindow(imgAspect, w / h);
+          uv = [
+            cell[0] + (panel[0] - cell[0]) * bend,
+            cell[1] + (panel[1] - cell[1]) * bend,
+            cell[2] + (panel[2] - cell[2]) * bend,
+            cell[3] + (panel[3] - cell[3]) * bend,
+          ];
+          alpha = Math.max(alpha, bend);
+        }
+        drawPhoto(quad, tex, alpha, true, dive.aspect, uv);
+      }
+
+      if (hovered && hovered.key !== hoveredKeyRef.current) {
+        audioRef.current?.hoverTick();
+      }
+
       hoveredKeyRef.current = hovered ? hovered.key : -1;
       hoveredRef.current = hovered
-        ? { item: hovered.item, index: hovered.index, rect: hovered.rect }
+        ? { key: hovered.key, item: hovered.item, index: hovered.index, rect: hovered.rect }
         : null;
 
       const cursor = hovered ? "pointer" : "";
@@ -620,13 +1590,33 @@ export function PassageGallery({
         canvas.style.cursor = cursor;
         lastCursor = cursor;
       }
+
+      if (dive.phase === "in" && diveP >= 1 && dive.target) {
+        // Hand over to the lightbox from the full panel frame: by now the
+        // bent cell covers the canvas completely. The rect is canvas-local;
+        // openFocus offsets it by the canvas position, so the overlay starts
+        // on exactly the frozen frame and there is no framing jump. Measure
+        // the live CSS box: the scroll lock removes the scrollbar, and the
+        // panel must start on the canvas as it is displayed now, not at the
+        // backing-store size from before that shift.
+        openFocus(dive.target, {
+          left: 0,
+          top: 0,
+          width: canvas.clientWidth,
+          height: canvas.clientHeight,
+        });
+        dive.phase = "hold";
+        dive.target = null;
+      }
     };
 
     const resize = () => {
-      const rect = root.getBoundingClientRect();
-      size.w = Math.max(1, Math.round(rect.width));
-      size.h = Math.max(1, Math.round(rect.height));
-      size.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // clientWidth/Height are layout sizes, so a scale/translate on an
+      // ancestor during an entrance animation cannot leave the backing store
+      // (and the handover rect) sized to a transformed value.
+      size.w = Math.max(1, canvas.clientWidth);
+      size.h = Math.max(1, canvas.clientHeight);
+      size.dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       canvas.width = Math.round(size.w * size.dpr);
       canvas.height = Math.round(size.h * size.dpr);
       draw();
@@ -636,22 +1626,29 @@ export function PassageGallery({
       const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
       last = now;
       const still = staticFrame();
+      const cruising = !still && dive.phase === "idle";
 
-      if (!still) {
+      if (cruising) {
         travel += dt * speed * (pointer.holding ? boost : 1);
       }
 
-      const targetX = pointer.inside ? (pointer.x / size.w - 0.5) * 2 : 0;
-      const targetY = pointer.inside ? (pointer.y / size.h - 0.5) * 2 : 0;
-      if (!still) {
+      if (cruising) {
+        const targetX = pointer.inside ? (pointer.x / size.w - 0.5) * 2 : 0;
+        const targetY = pointer.inside ? (pointer.y / size.h - 0.5) * 2 : 0;
         lookX += (targetX - lookX) * Math.min(1, dt * 6);
         lookY += (targetY - lookY) * Math.min(1, dt * 6);
-      } else {
+      } else if (still) {
         lookX = 0;
         lookY = 0;
       }
 
       draw();
+      if (dive.phase === "hold") {
+        // The lightbox is open over a frozen, fully-zoomed frame; idle until
+        // it closes, then the close hook restarts the loop for the ride out.
+        raf = 0;
+        return;
+      }
       raf = requestAnimationFrame(frame);
     };
 
@@ -668,6 +1665,18 @@ export function PassageGallery({
 
     redrawRef.current = () => {
       if (staticFrame()) draw();
+    };
+
+    diveCloseRef.current = () => {
+      if (dive.phase === "idle") return;
+      if (staticFrame()) {
+        dive.phase = "idle";
+        draw();
+        return;
+      }
+      dive.phase = "out";
+      dive.start = performance.now();
+      start();
     };
 
     const observer = new ResizeObserver(resize);
@@ -705,18 +1714,20 @@ export function PassageGallery({
       pointer.downX = event.clientX;
       pointer.downY = event.clientY;
       pointer.downAt = performance.now();
+      audioRef.current?.boost(true);
       canvas.setPointerCapture(event.pointerId);
     };
 
     const onPointerUp = (event: PointerEvent) => {
       pointer.holding = false;
+      audioRef.current?.boost(false);
       const distance = Math.hypot(
         event.clientX - pointer.downX,
         event.clientY - pointer.downY,
       );
       const elapsed = performance.now() - pointer.downAt;
       if (distance < 8 && elapsed < 450 && hoveredRef.current) {
-        openFocus(hoveredRef.current);
+        startDive(hoveredRef.current);
       }
       if (canvas.hasPointerCapture(event.pointerId)) {
         canvas.releasePointerCapture(event.pointerId);
@@ -725,6 +1736,7 @@ export function PassageGallery({
 
     const onPointerCancel = (event: PointerEvent) => {
       pointer.holding = false;
+      audioRef.current?.boost(false);
       if (canvas.hasPointerCapture(event.pointerId)) {
         canvas.releasePointerCapture(event.pointerId);
       }
@@ -733,6 +1745,7 @@ export function PassageGallery({
     const onPointerLeave = () => {
       pointer.inside = false;
       pointer.holding = false;
+      audioRef.current?.boost(false);
     };
 
     canvas.addEventListener("pointermove", onPointerMove);
@@ -756,6 +1769,7 @@ export function PassageGallery({
       canvas.removeEventListener("pointerleave", onPointerLeave);
       canvas.style.cursor = "";
       redrawRef.current = () => {};
+      diveCloseRef.current = () => {};
     };
     // The colours tuple changes identity every render while only its contents
     // matter, so the joined key is what decides whether to rebuild.
@@ -790,6 +1804,26 @@ export function PassageGallery({
         className="absolute inset-0 block h-full w-full"
         aria-hidden="true"
       />
+      <button
+        type="button"
+        data-sound-toggle=""
+        onClick={() => setSoundOn((value) => !value)}
+        aria-pressed={soundOn}
+        aria-label={soundOn ? soundDisableLabel : soundEnableLabel}
+        title={soundOn ? soundDisableLabel : soundEnableLabel}
+        className="absolute top-3 right-3 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-[#0B0E11]/60 text-white/55 backdrop-blur-sm transition-colors hover:border-white/25 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--x-accent,#22c7e8)] motion-reduce:transition-none"
+      >
+        <SoundGlyph on={soundOn} />
+      </button>
+      {soundOn && !soundStarted && (
+        <p className="pointer-events-none absolute bottom-3 left-4 z-10 flex items-center gap-2 font-mono text-[0.625rem] tracking-[0.12em] text-white/50 uppercase">
+          <span
+            aria-hidden="true"
+            className="block size-1.5 rounded-full bg-[color:var(--x-accent,#22c7e8)] motion-safe:animate-pulse"
+          />
+          {soundHint}
+        </p>
+      )}
       {focus &&
         typeof document !== "undefined" &&
         createPortal(
@@ -798,11 +1832,41 @@ export function PassageGallery({
             focus={focus}
             reduced={reduced}
             closeLabel={closeLabel}
-            onClose={() => setFocus(null)}
+            onClose={() => {
+              document.documentElement.style.overflow = prevOverflowRef.current;
+              setFocus(null);
+              diveCloseRef.current();
+            }}
           />,
           document.body,
         )}
     </div>
+  );
+}
+
+function SoundGlyph({ on }: { on: boolean }) {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M11 5 6.5 8.5H3.5v7h3L11 19V5Z" />
+      {on ? (
+        <>
+          <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+          <path d="M18.5 6a9 9 0 0 1 0 12" />
+        </>
+      ) : (
+        <path d="M16 9.5 21 14.5M21 9.5 16 14.5" />
+      )}
+    </svg>
   );
 }
 
@@ -825,11 +1889,37 @@ function FocusView({
 }) {
   const [expanded, setExpanded] = useState(false);
   const [closing, setClosing] = useState(false);
+  const [ready, setReady] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
   const timerRef = useRef<number | undefined>(undefined);
   const { item, index, count, from, to } = focus;
 
+  // The panel starts exactly on the frozen canvas frame. Until the <img> has
+  // decoded, the figure stays fully transparent so that frame shows through
+  // untouched; once decoded it replaces it in a single paint. No fade — a fade
+  // over the dimming backdrop would read as a brightness pulse.
   useEffect(() => {
+    const img = imgRef.current;
+    if (!img) return;
+    let alive = true;
+    const done = () => {
+      if (alive) setReady(true);
+    };
+    if (img.complete && img.naturalWidth > 0) {
+      if (typeof img.decode === "function") img.decode().then(done, done);
+      else done();
+    } else {
+      img.addEventListener("load", done, { once: true });
+      img.addEventListener("error", done, { once: true });
+    }
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
     let second = 0;
     const first = requestAnimationFrame(() => {
       if (reduced) {
@@ -842,23 +1932,17 @@ function FocusView({
       cancelAnimationFrame(first);
       cancelAnimationFrame(second);
     };
-  }, [reduced]);
+  }, [ready, reduced]);
 
   useEffect(() => {
     closeRef.current?.focus();
-    const html = document.documentElement;
-    const previous = html.style.overflow;
-    html.style.overflow = "hidden";
-    return () => {
-      html.style.overflow = previous;
-    };
   }, []);
 
   const close = useCallback(() => {
     setClosing(true);
     setExpanded(false);
     window.clearTimeout(timerRef.current);
-    timerRef.current = window.setTimeout(onClose, reduced ? 0 : 420);
+    timerRef.current = window.setTimeout(onClose, reduced ? 0 : 520);
   }, [onClose, reduced]);
 
   useEffect(() => {
@@ -872,10 +1956,14 @@ function FocusView({
     };
   }, [close]);
 
-  const rect = expanded && !closing ? to : from;
+  const chrome = expanded && !closing;
+  const rect = chrome ? to : from;
+  // The dive already decelerates to rest at the handover, so the panel eases
+  // out of rest too — no velocity step at the frame where the canvas freezes.
+  const ease = "cubic-bezier(0.42, 0, 0.18, 1)";
   const transition = reduced
     ? "none"
-    : "left 420ms cubic-bezier(0.22, 0.61, 0.36, 1), top 420ms cubic-bezier(0.22, 0.61, 0.36, 1), width 420ms cubic-bezier(0.22, 0.61, 0.36, 1), height 420ms cubic-bezier(0.22, 0.61, 0.36, 1)";
+    : `left 520ms ${ease}, top 520ms ${ease}, width 520ms ${ease}, height 520ms ${ease}, border-radius 520ms ${ease}, box-shadow 520ms ${ease}, border-color 520ms ${ease}`;
 
   return (
     <div
@@ -886,29 +1974,35 @@ function FocusView({
     >
       <div
         className={cn(
-          "absolute inset-0 bg-[#05070A]/85 backdrop-blur-[3px] transition-opacity duration-300 motion-reduce:transition-none",
-          expanded && !closing ? "opacity-100" : "opacity-0",
+          "absolute inset-0 bg-[#05070A]/85 transition-opacity duration-300 motion-reduce:transition-none",
+          chrome ? "opacity-100" : "opacity-0",
         )}
         onClick={close}
         aria-hidden="true"
       />
 
       <figure
-        className="absolute m-0 overflow-hidden rounded-xl border border-white/15 bg-[#0B0E11] shadow-[0_30px_120px_rgba(0,0,0,0.6)]"
+        className="absolute m-0 overflow-hidden border"
         style={{
           left: rect.left,
           top: rect.top,
           width: rect.width,
           height: rect.height,
+          borderRadius: chrome ? 12 : 0,
+          borderColor: chrome ? "rgba(255, 255, 255, 0.15)" : "rgba(255, 255, 255, 0)",
+          backgroundColor: ready ? "#0B0E11" : "transparent",
+          boxShadow: chrome ? "0 30px 120px rgba(0, 0, 0, 0.6)" : "0 0 0 rgba(0, 0, 0, 0)",
           transition,
         }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
+          ref={imgRef}
           src={item.src}
           alt={item.alt}
           draggable={false}
-          className="h-full w-full object-contain"
+          className="h-full w-full object-cover"
+          style={{ opacity: ready ? 1 : 0 }}
         />
       </figure>
 
@@ -917,7 +2011,10 @@ function FocusView({
         type="button"
         onClick={close}
         aria-label={closeLabel}
-        className="text-ink-muted hover:text-ink border-line-strong absolute top-5 right-5 z-10 grid size-10 place-items-center rounded-full border bg-black/40 backdrop-blur transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        className={cn(
+          "text-ink-muted hover:text-ink border-line-strong absolute top-5 right-5 z-10 grid size-10 place-items-center rounded-full border bg-black/40 backdrop-blur transition-[color,opacity] duration-300 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none",
+          chrome ? "opacity-100" : "opacity-0",
+        )}
       >
         <span aria-hidden="true" className="text-lg leading-none">
           ×
@@ -927,7 +2024,7 @@ function FocusView({
       <div
         className={cn(
           "absolute text-center transition-opacity duration-300 motion-reduce:transition-none",
-          expanded && !closing ? "opacity-100" : "opacity-0",
+          chrome ? "opacity-100" : "opacity-0",
         )}
         style={{
           left: to.left,

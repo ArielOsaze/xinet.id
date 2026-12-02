@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/providers/language-provider";
 import { COPY, LAB_CATEGORIES, LAB_ITEMS } from "@/lib/content";
 import AnimatedContent from "@/components/reactbits/AnimatedContent";
@@ -11,16 +12,80 @@ import { cn } from "@/lib/utils";
 /**
  * XinetLabs — the one place allowed slightly more experimental motion.
  *
+ * The index tile now previews itself: while it is on screen it alternates
+ * between the experiment index and the running overview every few seconds, so
+ * the section shows what it is about without needing a pointer. Under
+ * preferred-reduced-motion the auto-cycle is dropped and the tile falls back
+ * to the original hover/tap switch.
+ *
  * The work list is a pair of slow marquee rows running in opposite directions,
  * paused under the pointer so any card can be read. It is the same LogoLoop
  * that drives the product strip, repurposed for cards: every experiment stays
  * in motion without the section growing taller than the page can carry.
- *
- * PixelTransition remains on a single element (the section's index tile) so the
- * section feels alive without turning into a showcase.
  */
 export function Labs() {
-  const { t, lang } = useLang();
+  const { t } = useLang();
+  const tileRef = useRef<HTMLDivElement>(null);
+  const [tileActive, setTileActive] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const apply = () => {
+      setReducedMotion(mq.matches);
+      if (mq.matches) setTileActive(false);
+    };
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
+
+  // Auto preview: flip the tile shortly after it enters the viewport, then keep
+  // alternating. The first hold is shorter so arriving on the section reveals
+  // the mechanism quickly; timers stop off-screen and on hidden tabs.
+  useEffect(() => {
+    if (reducedMotion) return;
+    const el = tileRef.current;
+    if (!el) return;
+    let timer = 0;
+    let inView = false;
+    let wasIn = false;
+    let on = false;
+    const clear = () => {
+      window.clearTimeout(timer);
+      timer = 0;
+    };
+    const schedule = (delay: number) => {
+      clear();
+      if (!inView || document.hidden) return;
+      timer = window.setTimeout(() => {
+        on = !on;
+        setTileActive(on);
+        schedule(4200);
+      }, delay);
+    };
+    const io = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        inView = entry.isIntersecting;
+        if (inView && !wasIn) schedule(2400);
+        else if (!inView) clear();
+        wasIn = inView;
+      },
+      { threshold: 0.3 }
+    );
+    const onVisibility = () => {
+      if (document.hidden) clear();
+      else if (inView) schedule(1600);
+    };
+    io.observe(el);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+      clear();
+    };
+  }, [reducedMotion]);
 
   const half = Math.ceil(LAB_ITEMS.length / 2);
   const rows = [
@@ -76,29 +141,18 @@ export function Labs() {
 
           {/* Right: the experimental tile — the only pixel-transition surface */}
           <AnimatedContent distance={30} duration={0.85} delay={0.06} threshold={0.15} className="lg:col-span-5">
-            <div className="border-line bg-surface relative overflow-hidden rounded-2xl border">
+            <div ref={tileRef} className="border-line bg-surface relative overflow-hidden rounded-2xl border">
               <PixelTransition
                 gridSize={9}
                 pixelColor="#101316"
                 animationStepDuration={0.34}
-                aspectRatio="118%"
+                aspectRatio="100%"
                 once={false}
-                className="!h-auto !w-full"
+                active={reducedMotion ? undefined : tileActive}
+                className="!h-auto !w-full !rounded-none !border-0"
                 style={{ background: "transparent" }}
-                firstContent={
-                  <LabTileContent
-                    label={lang === "id" ? "Xinet Labs" : "Xinet Labs"}
-                    hint={lang === "id" ? "Arahkan kursor" : "Hover to reveal"}
-                    tone="idle"
-                  />
-                }
-                secondContent={
-                  <LabTileContent
-                    label={lang === "id" ? "Dalam eksperimen" : "In experiment"}
-                    hint={lang === "id" ? "Fokus: purwarupa" : "Focus: prototypes"}
-                    tone="active"
-                  />
-                }
+                firstContent={<LabTileContent tone="idle" />}
+                secondContent={<LabTileContent tone="active" />}
               />
             </div>
           </AnimatedContent>
@@ -114,8 +168,7 @@ export function Labs() {
           >
             <p className="eyebrow">{t(COPY.labs.currentLabel)}</p>
             <p className="text-ink-subtle font-mono text-[0.6875rem] tracking-[0.08em] uppercase">
-              {String(LAB_ITEMS.length).padStart(2, "0")}{" "}
-              {lang === "id" ? "eksperimen berjalan" : "experiments running"}
+              {String(LAB_ITEMS.length).padStart(2, "0")} {t(COPY.labs.tileRunning)}
             </p>
           </AnimatedContent>
 
@@ -163,9 +216,9 @@ function LabCard({
   const { t } = useLang();
 
   return (
-    <div className="border-line flex h-[10.5rem] w-[21rem] flex-col rounded-xl border bg-[#0B0E11] p-5">
+    <div className="border-line group/card flex h-[10.5rem] w-[21rem] flex-col rounded-xl border bg-[#0B0E11] p-5 transition-[transform,border-color,background-color] duration-300 ease-out hover:-translate-y-0.5 hover:border-[var(--x-line-strong)] hover:bg-[#0D1115] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <div className="flex items-center justify-between gap-3">
-        <span className="border-line-strong text-ink-subtle rounded-full border px-2.5 py-0.5 text-[0.625rem] font-medium tracking-[0.1em] uppercase">
+        <span className="border-line-strong text-ink-subtle group-hover/card:text-ink-muted rounded-full border px-2.5 py-0.5 text-[0.625rem] font-medium tracking-[0.1em] uppercase transition-colors duration-300 motion-reduce:transition-none">
           {t(item.status)}
         </span>
         <span className="text-ink-subtle font-mono text-[0.6875rem]">
@@ -182,19 +235,14 @@ function LabCard({
   );
 }
 
-function LabTileContent({
-  label,
-  hint,
-  tone,
-}: {
-  label: string;
-  hint: string;
-  tone: "idle" | "active";
-}) {
+function LabTileContent({ tone }: { tone: "idle" | "active" }) {
+  const { t } = useLang();
+  const preview = LAB_ITEMS.slice(0, 3);
+
   return (
     <div
       className={cn(
-        "relative flex h-full w-full flex-col justify-between p-8",
+        "relative flex h-full w-full flex-col justify-between overflow-hidden p-7 sm:p-8",
         tone === "active" ? "bg-elevated" : "bg-surface"
       )}
     >
@@ -211,20 +259,80 @@ function LabTileContent({
       />
 
       <div className="relative flex items-center justify-between">
-        <span className="eyebrow">{label}</span>
-        <span
-          className={cn(
-            "block size-2 rounded-full",
-            tone === "active" ? "bg-accent" : "bg-white/30"
+        <span className="eyebrow">
+          {t(tone === "active" ? COPY.labs.tileActiveLabel : COPY.labs.tileLabel)}
+        </span>
+        <span className="relative flex size-2" aria-hidden="true">
+          {tone === "active" && (
+            <span className="bg-accent absolute inline-flex h-full w-full rounded-full opacity-60 motion-safe:animate-ping" />
           )}
-          aria-hidden="true"
-        />
+          <span
+            className={cn(
+              "relative inline-flex size-2 rounded-full",
+              tone === "active" ? "bg-accent" : "bg-white/30"
+            )}
+          />
+        </span>
       </div>
 
-      <div className="relative">
-        <p className="text-ink-subtle font-mono text-[0.6875rem] tracking-[0.08em] uppercase">
-          {hint}
+      {tone === "idle" ? (
+        <div className="relative">
+          <p className="text-ink-subtle font-mono text-[0.625rem] tracking-[0.12em] uppercase">
+            {t(COPY.labs.tileIndexLabel)}
+          </p>
+          <ul className="mt-3">
+            {preview.map((item, i) => (
+              <li
+                key={item.name}
+                className="border-line/70 flex items-baseline justify-between gap-4 border-t py-2 first:border-t-0 first:pt-0"
+              >
+                <span className="flex min-w-0 items-baseline gap-3">
+                  <span className="text-ink-subtle font-mono text-[0.625rem]">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span className="text-ink truncate font-mono text-[0.8125rem]">
+                    {item.name}
+                  </span>
+                </span>
+                <span className="text-ink-subtle shrink-0 font-mono text-[0.625rem] tracking-[0.06em] uppercase">
+                  {t(item.status)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <div className="relative">
+          <p className="text-ink-subtle font-mono text-[0.625rem] tracking-[0.12em] uppercase">
+            {t(COPY.labs.tileRunning)}
+          </p>
+          <div className="mt-1.5 flex items-baseline gap-2.5">
+            <span className="text-accent font-mono text-[3.25rem] leading-none tracking-[-0.04em]">
+              {String(LAB_ITEMS.length).padStart(2, "0")}
+            </span>
+            <span className="text-ink-muted font-mono text-[0.8125rem]">
+              / {String(LAB_ITEMS.length).padStart(2, "0")}
+            </span>
+          </div>
+          <div className="mt-5 flex gap-1.5" aria-hidden="true">
+            {LAB_ITEMS.map((item, i) => (
+              <span
+                key={item.name}
+                className="bg-accent/30 h-1 flex-1 rounded-full motion-safe:animate-pulse"
+                style={{ animationDelay: `${i * 180}ms` }}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="relative flex items-center justify-between gap-4">
+        <p className="text-ink-subtle font-mono text-[0.625rem] tracking-[0.08em] uppercase">
+          {t(tone === "idle" ? COPY.labs.tilePreview : COPY.labs.currentLabel)}
         </p>
+        <span className="text-ink-subtle font-mono text-[0.625rem]" aria-hidden="true">
+          XN—LB
+        </span>
       </div>
     </div>
   );

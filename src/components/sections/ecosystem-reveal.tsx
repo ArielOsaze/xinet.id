@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { useLang } from "@/components/providers/language-provider";
 import { COPY, PRODUCTS, PROJECT_DETAILS } from "@/lib/content";
-import { Reveal } from "@/components/ui/reveal";
+import AnimatedContent from "@/components/reactbits/AnimatedContent";
+import { ScrollReveal } from "@/components/reactbits/ScrollReveal";
 import {
   PassageGallery,
   type PassageGalleryItem,
@@ -20,6 +22,55 @@ import {
  */
 export function EcosystemReveal() {
   const { t } = useLang();
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // The corridor arrives with the scroll: the panel rises out of the fold while
+  // the page moves it to its reading position. No tilt, no rotation — just a
+  // clean lift and settle. Reduced-motion users get the panel at rest.
+  useEffect(() => {
+    const el = panelRef.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    el.style.willChange = "transform, opacity";
+    let raf = 0;
+    let done = false;
+    const update = () => {
+      raf = 0;
+      if (done) return;
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const start = vh;
+      const end = vh * 0.58;
+      const p = Math.min(1, Math.max(0, (start - rect.top) / (start - end)));
+      if (p >= 1) {
+        // Settled: hand the panel back to the browser so scrolling later in
+        // the page neither writes styles nor keeps a compositor layer alive.
+        el.style.transform = "";
+        el.style.opacity = "";
+        el.style.willChange = "auto";
+        done = true;
+        window.removeEventListener("scroll", onScroll);
+        window.removeEventListener("resize", onScroll);
+        return;
+      }
+      const e = 1 - Math.pow(1 - p, 3);
+      el.style.transform = `translate3d(0, ${((1 - e) * 52).toFixed(2)}px, 0) scale(${(0.976 + 0.024 * e).toFixed(4)})`;
+      el.style.opacity = (0.6 + 0.4 * e).toFixed(3);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    if (!done) {
+      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("resize", onScroll);
+    }
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
 
   const seen = new Set<string>();
   const items: PassageGalleryItem[] = PRODUCTS.flatMap((product) => {
@@ -45,19 +96,29 @@ export function EcosystemReveal() {
   });
 
   return (
-    <section id="ecosystem" className="relative py-24 md:py-32">
+    <section id="ecosystem" className="relative pt-16 pb-24 md:pt-24 md:pb-32">
       <div className="shell">
-        <Reveal className="mb-12 max-w-2xl md:mb-16">
-          <p className="eyebrow mb-5">{t(COPY.ecosystem.eyebrow)}</p>
-          <h2 className="text-ink text-[clamp(1.75rem,3.4vw,2.75rem)] leading-[1.1] font-semibold tracking-[-0.03em]">
+        <div className="mb-12 max-w-2xl md:mb-16">
+          <AnimatedContent distance={20} duration={0.7} threshold={0.15}>
+            <p className="eyebrow">{t(COPY.ecosystem.eyebrow)}</p>
+          </AnimatedContent>
+          <ScrollReveal
+            as="h2"
+            baseOpacity={0.16}
+            blurStrength={6}
+            containerClassName="!my-0 !mt-5"
+            textClassName="!text-[clamp(1.75rem,3.4vw,2.75rem)] !leading-[1.12] !font-semibold !tracking-[-0.03em] !text-ink"
+          >
             {t(COPY.ecosystem.heading)}
-          </h2>
-          <p className="text-ink-muted mt-5 max-w-xl text-[1.0625rem] leading-relaxed">
-            {t(COPY.ecosystem.body)}
-          </p>
-        </Reveal>
+          </ScrollReveal>
+          <AnimatedContent distance={20} duration={0.75} threshold={0.15} delay={0.08}>
+            <p className="text-ink-muted mt-5 max-w-xl text-[1.0625rem] leading-relaxed">
+              {t(COPY.ecosystem.body)}
+            </p>
+          </AnimatedContent>
+        </div>
 
-        <Reveal>
+        <div ref={panelRef}>
           <div
             role="img"
             aria-label={t(COPY.ecosystem.galleryLabel)}
@@ -65,7 +126,12 @@ export function EcosystemReveal() {
           >
             <PassageGallery
               items={items}
+              photoFill={0.48}
+              floorFill={0.22}
               closeLabel={t(COPY.ecosystem.close)}
+              soundEnableLabel={t(COPY.ecosystem.soundEnable)}
+              soundDisableLabel={t(COPY.ecosystem.soundDisable)}
+              soundHint={t(COPY.ecosystem.soundHint)}
               className="h-[26rem] sm:h-[32rem] lg:h-[37rem]"
             />
             {/* Vignette so the corridor melts into the panel edges instead of
@@ -79,7 +145,7 @@ export function EcosystemReveal() {
               }}
             />
           </div>
-        </Reveal>
+        </div>
 
         <p className="text-ink-subtle mt-5 text-center text-[0.8125rem] leading-relaxed">
           {t(COPY.ecosystem.hint)}

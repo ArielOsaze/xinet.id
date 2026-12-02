@@ -136,15 +136,6 @@ export const PRODUCTS: Product[] = [
   },
 ];
 
-export const STRIP: string[] = [
-  "NexShop",
-  "Arus",
-  "AkunTuntas",
-  "Luna",
-  "LumaWall",
-  "Xinet Labs",
-];
-
 /**
  * Per-product detail, shown on /projects/<id>.
  *
@@ -244,6 +235,13 @@ export const PROJECT_DETAILS: ProjectDetail[] = [
           en: "The Mobile Legends page: ID form, nominal options and the order summary.",
         },
       },
+      {
+        src: "/products/nexshop-site.webp",
+        caption: {
+          id: "Beranda publik NexShop: top up instan, kategori layanan, dan katalog game.",
+          en: "NexShop's public home page: instant top-up, service categories and the game catalog.",
+        },
+      },
     ],
     facts: [
       { label: { id: "Kategori", en: "Category" }, value: { id: "Perdagangan digital", en: "Digital commerce" } },
@@ -313,6 +311,13 @@ export const PROJECT_DETAILS: ProjectDetail[] = [
         caption: {
           id: "Pengaturan dan Tentang: engine Rust, versi, dan pembaruan yang bisa dicek sendiri.",
           en: "Settings and About: the Rust engine, version and update check.",
+        },
+      },
+      {
+        src: "/products/arus-site.webp",
+        caption: {
+          id: "Halaman unduh Arus: installer 5,2 MB, lisensi MIT, dan tangkapan aplikasi asli.",
+          en: "Arus' download page: a 5.2 MB installer, MIT licence and a real app capture.",
         },
       },
     ],
@@ -386,6 +391,13 @@ export const PROJECT_DETAILS: ProjectDetail[] = [
           en: "Financial reports: income statement, margin and revenue summary on one screen.",
         },
       },
+      {
+        src: "/products/akuntuntas-site.webp",
+        caption: {
+          id: "Situs AkunTuntas: edisi regulasi 2026 dan tangkapan dashboard 1.4.6.",
+          en: "The AkunTuntas site: the 2026 regulation edition and a 1.4.6 dashboard capture.",
+        },
+      },
     ],
     facts: [
       { label: { id: "Kategori", en: "Category" }, value: { id: "Alat bisnis", en: "Business tools" } },
@@ -457,6 +469,13 @@ export const PROJECT_DETAILS: ProjectDetail[] = [
           en: "Voice, a VRM face and PC control in one assistant.",
         },
       },
+      {
+        src: "/products/luna-site.webp",
+        caption: {
+          id: "Intro situs Luna: orb pembuka sebelum masuk ke percakapan.",
+          en: "The Luna site intro: the opening orb before the conversation.",
+        },
+      },
     ],
     facts: [
       { label: { id: "Platform", en: "Platform" }, value: { id: "Windows & Android", en: "Windows & Android" } },
@@ -508,13 +527,6 @@ export const PROJECT_DETAILS: ProjectDetail[] = [
     ],
     gallery: [
       {
-        src: "/products/tile-lumawall-catalog.webp",
-        caption: {
-          id: "Katalog: filter per kategori dan panel detail wallpaper.",
-          en: "The catalog: per-category filters and the wallpaper detail panel.",
-        },
-      },
-      {
         src: "/products/tile-lumawall-library.webp",
         caption: {
           id: "Koleksi sendiri: wallpaper yang sudah diunduh, siap diterapkan.",
@@ -533,6 +545,13 @@ export const PROJECT_DETAILS: ProjectDetail[] = [
         caption: {
           id: "Performa: batas FPS, telemetri GPU, dan jeda otomatis.",
           en: "Performance: the frame-rate limit, GPU telemetry and automatic pause.",
+        },
+      },
+      {
+        src: "/products/lumawall-site.webp",
+        caption: {
+          id: "Situs LumaWall: harga sekali bayar dan angka katalog yang sebenarnya.",
+          en: "The LumaWall site: the one-time price and the real catalog numbers.",
         },
       },
     ],
@@ -805,6 +824,12 @@ export const COPY = {
     },
     projectsLabel: { id: "Semua proyek Xinet", en: "Every Xinet project" },
     close: { id: "Tutup", en: "Close" },
+    soundEnable: { id: "Nyalakan suara", en: "Turn sound on" },
+    soundDisable: { id: "Matikan suara", en: "Turn sound off" },
+    soundHint: {
+      id: "Klik di mana saja untuk menyalakan suara",
+      en: "Click anywhere for sound",
+    },
   },
   products: {
     eyebrow: { id: "Produk Unggulan", en: "Featured Products" },
@@ -812,10 +837,6 @@ export const COPY = {
     soon: { id: "Segera hadir", en: "Coming soon" },
     external: { id: "buka di tab baru", en: "opens in a new tab" },
     liveSite: { id: "Situs langsung", en: "Live site" },
-  },
-  strip: {
-    heading: { id: "Produk yang dibangun di dalam Xinet.", en: "Products built within Xinet." },
-    aria: { id: "Daftar produk Xinet", en: "List of Xinet products" },
   },
   philosophy: {
     heading: {
@@ -860,6 +881,11 @@ export const COPY = {
     cta: { id: "Jelajahi eksperimen", en: "Explore experiments" },
     categoriesLabel: { id: "Bidang eksperimen", en: "Experiment areas" },
     currentLabel: { id: "Sedang dikerjakan", en: "Currently in the lab" },
+    tileLabel: { id: "Xinet Labs", en: "Xinet Labs" },
+    tileActiveLabel: { id: "Dalam eksperimen", en: "In experiment" },
+    tileIndexLabel: { id: "Indeks eksperimen", en: "Experiment index" },
+    tilePreview: { id: "Pratinjau otomatis", en: "Auto preview" },
+    tileRunning: { id: "eksperimen berjalan", en: "experiments running" },
   },
   about: {
     eyebrow: { id: "Tentang Xinet", en: "About Xinet" },
