@@ -8,7 +8,7 @@ import { PRODUCTS, getProduct, getProjectDetail } from "@/lib/content";
  *
  * WHY PER PRODUCT
  *
- * This route used to fall back to the site-wide card, so all five product pages
+ * This route used to fall back to the site-wide card, so every product page
  * shared one image. A link to LumaWall and a link to NexShop looked identical in
  * a timeline or a chat, which wastes the strongest SEO surface a product page
  * has: the preview. Each page now generates its own card carrying that product's

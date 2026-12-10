@@ -22,7 +22,7 @@ import SpotlightCard from "@/components/reactbits/SpotlightCard";
  */
 const STATS: { value: number; suffix: string; label: { id: string; en: string } }[] = [
   {
-    value: 5,
+    value: 6,
     suffix: "",
     label: { id: "Produk dirilis", en: "Products shipped" },
   },

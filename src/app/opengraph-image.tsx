@@ -203,7 +203,7 @@ export default function OpengraphImage() {
             <span style={{ display: "flex" }}>xinet.id</span>
             <span style={{ color: "rgba(255,255,255,0.2)", display: "flex" }}>·</span>
             <span style={{ display: "flex" }}>
-              NexShop · Arus · AkunTuntas · Luna · LumaWall
+              TokenQu · NexShop · Arus · AkunTuntas · Luna · LumaWall
             </span>
           </div>
         </div>

@@ -378,7 +378,7 @@ export function ProjectDetailView({
       )}
 
       {/* ---------- Closing statement ----------
-          Every product page ends on this animated line, so all five pages carry
+          Every product page ends on this animated line, so every page carries
           the same amount of motion.
 
           Two things were making this eat more room than it needed:

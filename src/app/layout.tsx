@@ -15,7 +15,7 @@ const jakarta = Plus_Jakarta_Sans({
 const SITE_URL = "https://xinet.id";
 const TITLE = "Xinet · Perusahaan Produk Digital Indonesia";
 const DESCRIPTION =
-  "Xinet membangun produk digital untuk commerce, perangkat desktop, alat bisnis, otomasi, dan AI: NexShop, Arus, AkunTuntas, Luna, dan LumaWall. Dibangun di Indonesia.";
+  "Xinet membangun produk digital untuk commerce, perangkat desktop, alat bisnis, otomasi, dan AI: TokenQu, NexShop, Arus, AkunTuntas, Luna, dan LumaWall. Dibangun di Indonesia.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -32,6 +32,10 @@ export const metadata: Metadata = {
     "perusahaan produk digital",
     "perusahaan teknologi Indonesia",
     "studio produk digital",
+    "TokenQu",
+    "kredit AI prabayar",
+    "API AI kompatibel OpenAI",
+    "TokenQu Studio",
     "NexShop",
     "NexShop Cloud",
     "top up game murah",
@@ -144,6 +148,20 @@ const STRUCTURED_DATA = {
           position: 1,
           item: {
             "@type": "SoftwareApplication",
+            name: "TokenQu",
+            applicationCategory: "BusinessApplication",
+            description:
+              "Kredit AI prabayar untuk chat di web, API kompatibel OpenAI dan Anthropic, serta agent desktop TokenQu Studio.",
+            url: "https://tokenqu.xinet.id",
+            operatingSystem: "Web, Windows",
+            publisher: { "@id": `${SITE_URL}/#organization` },
+          },
+        },
+        {
+          "@type": "ListItem",
+          position: 2,
+          item: {
+            "@type": "SoftwareApplication",
             name: "NexShop",
             applicationCategory: "BusinessApplication",
             description:
@@ -155,7 +173,7 @@ const STRUCTURED_DATA = {
         },
         {
           "@type": "ListItem",
-          position: 2,
+          position: 3,
           item: {
             "@type": "SoftwareApplication",
             name: "Arus",
@@ -169,7 +187,7 @@ const STRUCTURED_DATA = {
         },
         {
           "@type": "ListItem",
-          position: 3,
+          position: 4,
           item: {
             "@type": "SoftwareApplication",
             name: "AkunTuntas",
@@ -183,7 +201,7 @@ const STRUCTURED_DATA = {
         },
         {
           "@type": "ListItem",
-          position: 4,
+          position: 5,
           item: {
             "@type": "SoftwareApplication",
             name: "Luna",
@@ -197,7 +215,7 @@ const STRUCTURED_DATA = {
         },
         {
           "@type": "ListItem",
-          position: 5,
+          position: 6,
           item: {
             "@type": "SoftwareApplication",
             name: "LumaWall",

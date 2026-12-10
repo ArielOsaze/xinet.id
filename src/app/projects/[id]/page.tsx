@@ -117,7 +117,7 @@ function structuredData(id: string) {
         description: product.description.en,
         url,
         screenshot: `${SITE_URL}${product.shot}`,
-        // Real platform, not a guess: four of the five ship as native or
+        // Real platform, not a guess: most of the products ship as native or
         // desktop applications, so reporting "Web" for them was wrong.
         operatingSystem: product.platform,
         inLanguage: ["id-ID", "en-US"],

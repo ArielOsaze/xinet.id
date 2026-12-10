@@ -16,7 +16,7 @@ export type Product = {
   url: string | null;
   /**
    * Where the product actually runs, for schema.org `operatingSystem`.
-   * Explicit rather than inferred: most of the five are native or desktop
+   * Explicit rather than inferred: most of the products are native or desktop
    * applications, and deriving this from the category reported "Web" for all of
    * them.
    */
@@ -39,6 +39,25 @@ export const NAV: { id: string; label: Bi }[] = [
 ];
 
 export const PRODUCTS: Product[] = [
+  {
+    id: "tokenqu",
+    name: "TokenQu",
+    category: { id: "Platform AI", en: "AI Platform" },
+    description: {
+      id: "Kredit AI prabayar: satu saldo untuk chat di web, API kompatibel OpenAI & Anthropic, dan agent di desktop.",
+      en: "Prepaid AI credits: one balance for web chat, an OpenAI- and Anthropic-compatible API, and a desktop agent.",
+    },
+    cta: { id: "Buka TokenQu", en: "Open TokenQu" },
+    url: "https://tokenqu.xinet.id",
+    platform: "Web · API · Windows",
+    hue: "139 92 246",
+    shot: "/products/tokenqu.webp",
+    shotTitle: "TokenQu · Chat, API & Studio",
+    shotAlt: {
+      id: "Beranda TokenQu dengan judul besar, tombol mulai gratis, dan tangkapan TokenQu Studio di bawahnya.",
+      en: "TokenQu's home page with the large headline, a start-free button and a TokenQu Studio capture below.",
+    },
+  },
   {
     id: "nexshop",
     name: "NexShop",
@@ -162,7 +181,7 @@ export type ProjectDetail = {
   /**
    * A short closing statement, animated, that every project page ends on.
    *
-   * This exists so all five pages carry the same amount of motion. Without it,
+   * This exists so every project page carries the same amount of motion. Without it,
    * the pages that happen to have a gallery got an extra animated heading and
    * the others did not, which read as an unfinished page.
    */
@@ -172,6 +191,84 @@ export type ProjectDetail = {
 };
 
 export const PROJECT_DETAILS: ProjectDetail[] = [
+  {
+    id: "tokenqu",
+    tagline: {
+      id: "Satu saldo AI untuk web, API, dan desktop.",
+      en: "One AI balance for the web, the API and the desktop.",
+    },
+    problem: {
+      id: "Langganan AI menagih tiap bulan walau jarang dipakai, dan tiap kebutuhan punya tagihannya sendiri: satu untuk chat, satu untuk API, satu lagi untuk alat coding. Pemakaian sulit ditebak, jadi biayanya juga sulit dijaga.",
+      en: "AI subscriptions bill every month even when barely used, and each need carries its own bill: one for chat, one for the API, another for coding tools. Usage is hard to predict, so the cost is hard to keep in check.",
+    },
+    vision: {
+      id: "TokenQu menjual kredit, bukan langganan. Satu saldo dipakai di Chat TokenQu di browser, gateway API yang mengikuti format OpenAI dan Anthropic, serta Studio di desktop. Paket berbayar punya masa aktif yang jelas (Pekan 7 hari, sisanya 30 hari), Credit Pack tidak hangus, dan tarif tiap model ditulis terbuka per satu juta token. Semua dibayar lewat QRIS dalam Rupiah.",
+      en: "TokenQu sells credits, not subscriptions. One balance works in Chat TokenQu in the browser, an API gateway that follows the OpenAI and Anthropic formats, and Studio on the desktop. Paid plans have a clear active period (a week is 7 days, the rest 30), Credit Packs never expire, and every model's rate is published per million tokens. Everything is paid by QRIS in rupiah.",
+    },
+    status: { id: "Rilis · Web, API & Studio 0.5.8", en: "Shipped · Web, API & Studio 0.5.8" },
+    features: [
+      {
+        title: { id: "Satu saldo, tiga tempat", en: "One balance, three places" },
+        body: {
+          id: "Saldo yang sama dipakai di Chat TokenQu, API, dan Studio. Setelah pembayaran QRIS terdeteksi, kredit biasanya masuk dalam hitungan detik sampai dua menit.",
+          en: "The same balance is spent in Chat TokenQu, the API and Studio. Once the QRIS payment is detected, credits usually arrive within seconds to two minutes.",
+        },
+      },
+      {
+        title: { id: "Tanpa langganan yang menganggur", en: "No subscription sitting idle" },
+        body: {
+          id: "Paket Pekan sampai Ultra berlaku 7 atau 30 hari tanpa perpanjangan otomatis, dan tidak ada batas request: yang membatasi hanya saldo kredit. Naik paket dalam 7 hari cukup membayar selisihnya, tanpa saldo baru.",
+          en: "Plans from Week to Ultra run 7 or 30 days with no auto-renewal, and no request limits: only the credit balance restricts you. Upgrading within 7 days costs just the difference, with no separate balance.",
+        },
+      },
+      {
+        title: { id: "19 model dengan tarif terbuka", en: "19 models with published rates" },
+        body: {
+          id: "Dari Qu Efficient di 21 kredit per juta token sampai GPT-6.2 Astra dengan konteks 1.050.000 token. Tarif input dan output tiap model tampil di katalog, dan model baru bisa ditambah tanpa mengganti paket.",
+          en: "From Qu Efficient at 21 credits per million tokens to GPT-6.2 Astra with a 1,050,000-token context. Input and output rates are listed for every model, and new models arrive without changing plans.",
+        },
+      },
+      {
+        title: { id: "Studio bekerja di komputermu", en: "Studio works on your machine" },
+        body: {
+          id: "Studio 0.5.8 membaca folder proyek, mengubah file, menjalankan perintah, memakai skill dan server MCP, serta computer use Windows dengan izin per sesi. Satu akun bisa menghubungkan maksimal tiga perangkat, dan semuanya bisa dicabut dari dashboard.",
+          en: "Studio 0.5.8 reads project folders, edits files, runs commands, uses skills and MCP servers, and does Windows computer use with per-session approval. One account can link up to three devices, all revocable from the dashboard.",
+        },
+      },
+    ],
+    gallery: [
+      {
+        src: "/products/tokenqu-gallery-chat.webp",
+        caption: {
+          id: "Chat TokenQu: ringkasan rapat dengan tabel target per tim, dijawab Qu Efficient di masa trial.",
+          en: "Chat TokenQu: a meeting summary with a per-team target table, answered by Qu Efficient during the trial.",
+        },
+      },
+      {
+        src: "/products/tokenqu-gallery-studio.webp",
+        caption: {
+          id: "TokenQu Studio: agent memperbaiki parser CSV dan menulis tes regresi, dengan panel skill dan konteks.",
+          en: "TokenQu Studio: the agent fixes a CSV parser and writes regression tests, with the skill and context panels open.",
+        },
+      },
+      {
+        src: "/products/tokenqu-site.webp",
+        caption: {
+          id: "Halaman harga: trial tujuh hari, paket Pekan sampai Ultra, dan Credit Pack yang tidak hangus.",
+          en: "The pricing page: a seven-day trial, plans from Week to Ultra and a Credit Pack that never expires.",
+        },
+      },
+    ],
+    facts: [
+      { label: { id: "Platform", en: "Platform" }, value: { id: "Web · API · Windows", en: "Web · API · Windows" } },
+      { label: { id: "Pembayaran", en: "Payment" }, value: { id: "QRIS · Rupiah", en: "QRIS · Rupiah" } },
+      { label: { id: "Model", en: "Models" }, value: { id: "19 model · tarif per token", en: "19 models · per-token rates" } },
+    ],
+    closing: {
+      id: "Bayar sesuai pemakaian, bukan tanggal jatuh tempo.",
+      en: "Pay for what you use, not for a due date.",
+    },
+  },
   {
     id: "nexshop",
     tagline: {
@@ -745,6 +842,7 @@ export const LAB_ITEMS: {
 ];
 
 export const FOOTER_PRODUCTS: { name: string; url: string | null }[] = [
+  { name: "TokenQu", url: "https://tokenqu.xinet.id" },
   { name: "NexShop", url: "https://nexshop.cloud" },
   { name: "Arus", url: "https://arus.xinet.id" },
   { name: "AkunTuntas", url: "https://akuntuntas.xinet.id" },
